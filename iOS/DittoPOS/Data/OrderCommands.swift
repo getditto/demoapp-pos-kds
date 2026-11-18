@@ -16,11 +16,11 @@ enum OrderCommands {
         let photos = lines.compactMap { lineId, line in
             line.image == nil ? nil : "\(quoteDQLIdentifier(lineId)) MAP(image ATTACHMENT)"
         }
-        guard !photos.isEmpty else { return "pos_orders_v2" }
+        guard !photos.isEmpty else { return Order.collectionName }
         // Even with strict mode off, DQL needs parent MAPs to declare a nested ATTACHMENT.
         // https://docs.ditto.live/dql/types-and-definitions
         return """
-            COLLECTION pos_orders_v2 (
+            COLLECTION \(Order.collectionName) (
                 cart MAP(
                     \(photos.joined(separator: ",\n        "))
                 )
@@ -31,7 +31,7 @@ enum OrderCommands {
     static func addPayment(_ payment: Payment, paymentId: String, to id: DocumentID, executor: any DittoQueryExecuting & Sendable) async throws {
         try await executor.execute(
             query: """
-                UPDATE pos_orders_v2
+                UPDATE \(Order.collectionName)
                 SET payments.\(quoteDQLIdentifier(paymentId)) = deserialize_json(:payment)
                 WHERE _id.id = :id
                     AND _id.locationId = :locationId
@@ -46,7 +46,7 @@ enum OrderCommands {
         // https://docs.ditto.live/dql/update
         let paths = order.cart.keys.sorted().map { "cart.\(quoteDQLIdentifier($0))" }.joined(separator: ", ")
         try await executor.execute(
-            query: "UPDATE pos_orders_v2 UNSET \(paths) WHERE _id.id = :id AND _id.locationId = :locationId",
+            query: "UPDATE \(Order.collectionName) UNSET \(paths) WHERE _id.id = :id AND _id.locationId = :locationId",
             arguments: ["id": order.documentId.id, "locationId": order.documentId.locationId]
         )
     }
@@ -55,7 +55,7 @@ enum OrderCommands {
         let entry = StatusLogDerivation.entry(status, at: date)
         try await executor.execute(
             query: """
-                UPDATE pos_orders_v2
+                UPDATE \(Order.collectionName)
                 SET status_log.\(quoteDQLIdentifier(entry.timestamp)) = :status
                 WHERE _id.id = :id
                     AND _id.locationId = :locationId
