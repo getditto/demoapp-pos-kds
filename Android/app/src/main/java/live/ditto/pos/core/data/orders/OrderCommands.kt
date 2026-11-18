@@ -27,11 +27,11 @@ object OrderCommands {
         val photos = lines.mapNotNull { (lineId, line) ->
             if (line.image == null) null else "${quoteDqlIdentifier(lineId)} MAP(image ATTACHMENT)"
         }
-        if (photos.isEmpty()) return "pos_orders"
+        if (photos.isEmpty()) return "pos_orders_v2"
         // Even with strict mode off, DQL needs parent MAPs to declare a nested ATTACHMENT.
         // https://docs.ditto.live/dql/types-and-definitions
         return """
-            COLLECTION pos_orders (
+            COLLECTION pos_orders_v2 (
                 cart MAP(
                     ${photos.joinToString(",\n                    ")}
                 )
@@ -42,7 +42,7 @@ object OrderCommands {
     suspend fun addPayment(payment: Payment, paymentId: String, id: DocumentID, store: DittoStore) {
         store.execute(
             """
-            UPDATE pos_orders
+            UPDATE pos_orders_v2
             SET payments.${quoteDqlIdentifier(paymentId)} = deserialize_json(:payment)
             WHERE _id.id = :id
                 AND _id.locationId = :locationId
@@ -56,7 +56,7 @@ object OrderCommands {
         // Map entries need explicit removal; omitting them in an upsert retains them.
         // https://docs.ditto.live/dql/update
         store.execute(
-            "UPDATE pos_orders UNSET ${order.cartPathsForUnset()} WHERE _id.id = :id AND _id.locationId = :locationId",
+            "UPDATE pos_orders_v2 UNSET ${order.cartPathsForUnset()} WHERE _id.id = :id AND _id.locationId = :locationId",
             mapOf("id" to order.documentId.id, "locationId" to order.documentId.locationId)
         )
     }
@@ -65,7 +65,7 @@ object OrderCommands {
         val (timestamp, value) = StatusLogDerivation.entry(status, at)
         store.execute(
             """
-            UPDATE pos_orders
+            UPDATE pos_orders_v2
             SET status_log.${quoteDqlIdentifier(timestamp)} = :status
             WHERE _id.id = :id
                 AND _id.locationId = :locationId
