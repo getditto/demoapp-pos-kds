@@ -3,6 +3,7 @@ package live.ditto.pos.core.data.images
 import com.ditto.kotlin.DittoAttachment
 import com.ditto.kotlin.DittoStore
 import live.ditto.pos.core.data.DocumentID
+import live.ditto.pos.core.data.SaleItem
 import java.io.ByteArrayInputStream
 
 object PhotoAttachments {
