@@ -120,8 +120,9 @@ public struct AppHeader<Trailing: View>: View {
     @ScaledMetric(relativeTo: .largeTitle) private var titleLineHeight = AppLayout.titleLineHeight
     private let title: String
     private let trailing: Trailing
-    public init(_ title: String, @ViewBuilder trailing: () -> Trailing) {
-        self.title = title; self.trailing = trailing()
+    private let backAction: (() -> Void)?
+    public init(_ title: String, backAction: (() -> Void)? = nil, @ViewBuilder trailing: () -> Trailing) {
+        self.title = title; self.backAction = backAction; self.trailing = trailing()
     }
     private var layout: AppHeaderLayout { AppHeaderLayout(sizeClass: sizeClass) }
     public var body: some View {
@@ -142,9 +143,18 @@ public struct AppHeader<Trailing: View>: View {
         .background(AppColors.background)
     }
     private var titleText: some View {
-        Text(title).font(AppTypography.pageTitle)
-            .frame(minHeight: titleLineHeight, alignment: .leading)
-            .accessibilityAddTraits(.isHeader)
+        HStack(spacing: AppLayout.gap) {
+            if let backAction {
+                Button(action: backAction) { AppIcon("arrow-left", size: AppLayout.actionIconSize) }
+                    .buttonStyle(.plain)
+                    .frame(width: AppLayout.controlHeight, height: AppLayout.controlHeight)
+                    .contentShape(Rectangle())
+                    .accessibilityLabel("Back")
+            }
+            Text(title).font(AppTypography.pageTitle)
+                .frame(minHeight: titleLineHeight, alignment: .leading)
+                .accessibilityAddTraits(.isHeader)
+        }
     }
 }
 

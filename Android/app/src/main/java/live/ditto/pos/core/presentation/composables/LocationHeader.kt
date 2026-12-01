@@ -13,8 +13,8 @@ import live.ditto.ui.AppLayout
 import live.ditto.ui.R
 
 @Composable
-fun LocationHeader(title: String, location: String, expanded: Boolean, modifier: Modifier = Modifier) {
-    AppHeader(title, modifier, expanded) {
+fun LocationHeader(title: String, location: String, expanded: Boolean, modifier: Modifier = Modifier, backAction: (() -> Unit)? = null) {
+    AppHeader(title, modifier, expanded, backAction) {
         if (location.isNotEmpty()) {
             Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(AppLayout.accessoryGap, Alignment.End)) {
                 AppIcon(R.drawable.phosphor_map_pin, size = AppLayout.secondaryIconSize)

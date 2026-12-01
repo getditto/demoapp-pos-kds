@@ -1,0 +1,54 @@
+package live.ditto.pos.pos
+
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToIndex
+import live.ditto.pos.core.data.CartLineItem
+import live.ditto.pos.core.data.Price
+import live.ditto.pos.pos.presentation.composables.screens.PosContent
+import live.ditto.pos.pos.presentation.uimodel.OrderItemUiModel
+import live.ditto.pos.pos.presentation.uimodel.SaleItemUiModel
+import live.ditto.ui.BrandTheme
+import org.junit.Assert.assertEquals
+import org.junit.Rule
+import org.junit.Test
+
+class PosPresentationTest {
+    @get:Rule val compose = createComposeRule()
+
+    @Test
+    fun scrollingKeepsTheCartAccessibleWithoutChangingIt() {
+        val line = CartLineItem("sample", "Free sample", Price(0), qty = 3)
+        val state = PosUiState(
+            "order",
+            listOf(OrderItemUiModel.from(line)),
+            "$0.00",
+            List(30) { SaleItemUiModel(it.toString(), "Menu item ${it + 1}") }
+        )
+        var showingCart by mutableStateOf(false)
+        var additions = 0
+        compose.setContent {
+            BrandTheme {
+                PosContent(state, showingCart, { showingCart = it }, { additions++ }, {}, {})
+            }
+        }
+        val action = compose.onNodeWithTag("view-cart")
+        action.assertIsDisplayed()
+        compose.onNodeWithTag("menu-grid").performScrollToIndex(15)
+        action.assertIsDisplayed()
+        compose.onNodeWithTag("menu-grid").performScrollToIndex(29)
+        action.assertIsDisplayed().performClick()
+        compose.onNodeWithText("Quantity: 3").assertIsDisplayed()
+        compose.onNodeWithText("PAY $0.00").assertIsDisplayed()
+        compose.runOnIdle {
+            assertEquals(0, additions)
+            assertEquals(3, state.units)
+        }
+    }
+}

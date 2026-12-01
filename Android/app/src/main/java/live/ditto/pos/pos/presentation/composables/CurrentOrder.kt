@@ -1,55 +1,30 @@
 package live.ditto.pos.pos.presentation.composables
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.material3.HorizontalDivider
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.tooling.preview.Preview
 import com.ditto.kotlin.DittoStore
-import live.ditto.pos.R
-import live.ditto.pos.pos.presentation.uimodel.OrderItemUiModel
+import live.ditto.pos.pos.PosUiState
+import live.ditto.pos.pos.presentation.uimodel.PosLayout
+import live.ditto.ui.AppEmptyState
+import live.ditto.ui.AppEmptyStateStyle
+import live.ditto.ui.AppLayout
+import live.ditto.ui.R
 
 @Composable
-fun CurrentOrder(
-    orderTitle: String,
-    orderItems: List<OrderItemUiModel>,
-    orderTotal: String,
-    onPayButtonClicked: () -> Unit,
-    onCancelButtonClicked: () -> Unit,
-    photoStore: DittoStore? = null
-) {
-    Column(
-        modifier = Modifier
-            .fillMaxSize(),
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
-        Text(text = stringResource(R.string.current_order_id, orderTitle))
-        HorizontalDivider()
-        OrderItemsList(
-            orderItems = orderItems,
-            photoStore = photoStore
-        )
-        CheckoutSection(
-            orderTotal = orderTotal,
-            isPayButtonEnabled = orderItems.isNotEmpty(),
-            onPayButtonClicked = onPayButtonClicked,
-            onCancelButtonClicked = onCancelButtonClicked
-        )
+fun CurrentOrder(state: PosUiState, layout: PosLayout, onPay: () -> Unit, onClear: () -> Unit, photoStore: DittoStore? = null) {
+    Column(Modifier.fillMaxSize().padding(AppLayout.padding), verticalArrangement = Arrangement.spacedBy(AppLayout.mediumGap)) {
+        Text(state.orderTitle, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        if (state.orderItems.isEmpty()) {
+            AppEmptyState("Your cart is empty", "Add items from the menu to start an order.", R.drawable.phosphor_shopping_cart, Modifier.weight(1f), AppEmptyStateStyle.LARGE)
+        } else {
+            OrderItemsList(state.orderItems, photoStore)
+        }
+        CheckoutSection(state, layout, onPay, onClear)
     }
-}
-
-@Composable
-@Preview
-private fun CurrentOrderViewPreview() {
-    CurrentOrder(
-        orderTitle = "2311FFC0",
-        orderItems = emptyList(),
-        orderTotal = "$13.37",
-        onPayButtonClicked = { },
-        onCancelButtonClicked = {}
-    )
 }

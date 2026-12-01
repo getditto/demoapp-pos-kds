@@ -5,10 +5,9 @@
 //  Copyright © 2026 DittoLive Incorporated. All rights reserved.
 //
 
-import AppUI
 import Combine
 import DittoSwift
-import SwiftUI
+import Foundation
 
 @MainActor class POSViewModel: ObservableObject {
 
@@ -21,10 +20,6 @@ import SwiftUI
 
     // MARK: Derived UI state
 
-    var orderTitle: String {
-        "Order #\(currentOrder?.title ?? "...")"
-    }
-
     var orderItems: [(id: String, item: CartLineItem)] {
         guard let order = currentOrder else { return [] }
         return order.cart
@@ -32,24 +27,7 @@ import SwiftUI
             .map { (id: $0.key, item: $0.value) }
     }
 
-    var orderTotalDisplay: String { (currentOrder?.total ?? Price(cents: 0)).description }
-    var orderIsPaid: Bool { currentOrder?.isPaid ?? false }
-    var orderIsEmpty: Bool { currentOrder?.cart.isEmpty ?? true }
-    var actionsDisabled: Bool { orderIsPaid || orderIsEmpty }
-    var payButtonLabel: String { orderIsPaid ? "Paid" : "Pay" }
-
-    // Rotation must settle before scrolling an order alongside the keyboard.
-    func scrollToBottomConfig() -> (id: String, delay: TimeInterval)? {
-        let orientation = UIDevice.current.orientation
-        guard orientation.isLandscape || orientation.isPortrait else { return nil }
-
-        guard let last = orderItems.last?.id else { return nil }
-
-        let needsDelay = UIScreen.isPortrait
-            && UIDevice.current.orientation.isLandscape
-            && orderItems.count > 4
-        return (last, needsDelay ? 0.5 : 0.0)
-    }
+    var presentation: POSPresentation { POSPresentation(order: currentOrder, itemCount: saleItems.count) }
 
     private let ordersRepository: OrdersRepository
     private let saleItemsRepository: SaleItemsRepository
@@ -164,18 +142,5 @@ import SwiftUI
             selectedOrderId = order.documentId
             updateObservations()
         }
-    }
-}
-
-struct POSGridViewModel {
-    private static let compactItemSide: CGFloat = 100
-    private static let expandedItemSide: CGFloat = 160
-    let itemSide: CGFloat
-    let itemHeight: CGFloat
-    var columns: [GridItem] { [GridItem(.adaptive(minimum: itemSide), alignment: .top)] }
-
-    init(sizeClass: UserInterfaceSizeClass?) {
-        itemSide = sizeClass == .compact ? Self.compactItemSide : Self.expandedItemSide
-        itemHeight = itemSide + AppLayout.gap
     }
 }

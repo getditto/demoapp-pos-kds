@@ -10,6 +10,7 @@ import SwiftUI
 
 struct POSOrderTotalView: View {
     @EnvironmentObject var viewModel: POSViewModel
+    @Environment(\.horizontalSizeClass) private var sizeClass
 
     var body: some View {
         VStack(spacing: AppLayout.mediumGap) {
@@ -17,11 +18,11 @@ struct POSOrderTotalView: View {
                 HStack(alignment: .bottom, spacing: AppLayout.gap) {
                     Text("Total")
                     Spacer()
-                    Text(viewModel.orderTotalDisplay)
+                    amount
                 }
                 VStack(alignment: .leading, spacing: AppLayout.gap) {
                     Text("Total")
-                    Text(viewModel.orderTotalDisplay).frame(maxWidth: .infinity, alignment: .trailing)
+                    amount.frame(maxWidth: .infinity, alignment: .trailing)
                 }
             }
             .font(AppTypography.body)
@@ -30,7 +31,11 @@ struct POSOrderTotalView: View {
             payButton
             clearButton
         }
-        .padding(AppLayout.padding)
+    }
+
+    private var amount: some View {
+        Text(viewModel.presentation.total)
+            .font(POSCheckoutLayout(sizeClass: sizeClass).totalFont)
     }
 
     private var clearButton: some View {
@@ -38,14 +43,14 @@ struct POSOrderTotalView: View {
             Text("Clear cart").frame(maxWidth: .infinity)
         }
         .buttonStyle(AppButtonStyle(.text))
-        .disabled(viewModel.actionsDisabled)
+        .disabled(viewModel.presentation.actionsDisabled)
     }
 
     private var payButton: some View {
         Button(action: viewModel.payCurrentOrder) {
-            Text("\(viewModel.payButtonLabel) \(viewModel.orderTotalDisplay)").frame(maxWidth: .infinity)
+            Text(viewModel.presentation.payAction).frame(maxWidth: .infinity)
         }
         .buttonStyle(AppButtonStyle())
-        .disabled(viewModel.actionsDisabled)
+        .disabled(viewModel.presentation.actionsDisabled)
     }
 }
