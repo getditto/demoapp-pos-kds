@@ -81,8 +81,8 @@
 		C1340000000000000000C001 /* VisibleObservation.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1340000000000000000A001 /* VisibleObservation.swift */; };
 		C1340000000000000000B002 /* SaleItemCommands.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1340000000000000000A002 /* SaleItemCommands.swift */; };
 		C1510000000000000000B001 /* OrderCommands.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1510000000000000000A001 /* OrderCommands.swift */; };
-		C1510000000000000000B010 /* DQL.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1510000000000000000A010 /* DQL.swift */; };
-		C1510000000000000000C010 /* DQL.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1510000000000000000A010 /* DQL.swift */; };
+		C1510000000000000000B010 /* AppDittoHelpers.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1510000000000000000A010 /* AppDittoHelpers.swift */; };
+		C1510000000000000000C010 /* AppDittoHelpers.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1510000000000000000A010 /* AppDittoHelpers.swift */; };
 		C1340000000000000000C002 /* SaleItemCommands.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1340000000000000000A002 /* SaleItemCommands.swift */; };
 		C1510000000000000000C001 /* OrderCommands.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1510000000000000000A001 /* OrderCommands.swift */; };
 		C1340000000000000000D001 /* SaleItemsRepository.swift in Sources */ = {isa = PBXBuildFile; fileRef = DAFACE01000000000000A002 /* SaleItemsRepository.swift */; };
@@ -219,7 +219,7 @@
 		C1340000000000000000A001 /* VisibleObservation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VisibleObservation.swift; sourceTree = "<group>"; };
 		C1340000000000000000A002 /* SaleItemCommands.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SaleItemCommands.swift; sourceTree = "<group>"; };
 		C1510000000000000000A001 /* OrderCommands.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OrderCommands.swift; sourceTree = "<group>"; };
-		C1510000000000000000A010 /* DQL.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DQL.swift; sourceTree = "<group>"; };
+		C1510000000000000000A010 /* AppDittoHelpers.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppDittoHelpers.swift; sourceTree = "<group>"; };
 		C1330000000000000000A003 /* AppAppearance.swift */ ={
 			isa = PBXFileReference;
 			lastKnownFileType = sourcecode.swift;
@@ -435,7 +435,7 @@
 				14DECF162A3CFF7D005BC2AE /* SaleItem.swift */,
 				C1340000000000000000A002 /* SaleItemCommands.swift */,
 				C1510000000000000000A001 /* OrderCommands.swift */,
-				C1510000000000000000A010 /* DQL.swift */,
+				C1510000000000000000A010 /* AppDittoHelpers.swift */,
 				C1340000000000000000A001 /* VisibleObservation.swift */,
 				14DECF072A3A7F76005BC2AE /* Order.swift */,
 				DAFEED01000000000000A001 /* CartLineItem.swift */,
@@ -760,7 +760,7 @@
 				14DECF172A3CFF7D005BC2AE /* SaleItem.swift in Sources */,
 				C1340000000000000000B002 /* SaleItemCommands.swift in Sources */,
 				C1510000000000000000B001 /* OrderCommands.swift in Sources */,
-				C1510000000000000000B010 /* DQL.swift in Sources */,
+				C1510000000000000000B010 /* AppDittoHelpers.swift in Sources */,
 				C1340000000000000000B001 /* VisibleObservation.swift in Sources */,
 				14CD51B12A2FE2D50018DE87 /* DittoPOS.swift in Sources */,
 				14039BF02A4789AE001903ED /* CurrencyUtils.swift in Sources */,
@@ -822,7 +822,7 @@
 				C1560000000000000000000A /* SaleItem.swift in Sources */,
 				C1340000000000000000C002 /* SaleItemCommands.swift in Sources */,
 				C1510000000000000000C001 /* OrderCommands.swift in Sources */,
-				C1510000000000000000C010 /* DQL.swift in Sources */,
+				C1510000000000000000C010 /* AppDittoHelpers.swift in Sources */,
 				C1340000000000000000C001 /* VisibleObservation.swift in Sources */,
 				C1560000000000000000000B /* ImageNameMapping.swift in Sources */,
 				C1560000000000000000000C /* Location.swift in Sources */,
