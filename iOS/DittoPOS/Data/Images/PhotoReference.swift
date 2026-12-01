@@ -5,5 +5,5 @@ struct PhotoReference: Decodable, Hashable, Sendable {
     let len: UInt64
     let metadata: [String: String]
 
-    var token: [String: Any] { ["id": id, "len": len, "metadata": metadata] }
+    var token: [String: any Sendable] { ["id": id, "len": len, "metadata": metadata] }
 }

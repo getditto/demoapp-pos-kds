@@ -1,5 +1,5 @@
 package live.ditto.pos.core.data.orders
 
-internal fun dqlIdentifier(value: String): String = "`${value.replace("`", "``")}`"
+import live.ditto.pos.core.data.quoteDqlIdentifier
 
-internal fun Order.cartPathsForUnset(): String = cart.keys.joinToString(", ") { "cart.${dqlIdentifier(it)}" }
+internal fun Order.cartPathsForUnset(): String = cart.keys.joinToString(", ") { "cart.${quoteDqlIdentifier(it)}" }
