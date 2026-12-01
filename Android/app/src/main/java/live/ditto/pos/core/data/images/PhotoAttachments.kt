@@ -20,7 +20,7 @@ object PhotoAttachments {
     suspend fun replace(attachment: DittoAttachment, id: DocumentID, store: DittoStore) {
         store.execute(
             """
-                UPDATE COLLECTION sale_items_v2 (image ATTACHMENT) SET image = :image
+                UPDATE COLLECTION ${SaleItem.COLLECTION_NAME} (image ATTACHMENT) SET image = :image
                 WHERE _id.id = :id AND _id.locationId = :locationId
             """.trimIndent(),
             mapOf("image" to attachment, "id" to id.id, "locationId" to id.locationId)
@@ -30,7 +30,7 @@ object PhotoAttachments {
     suspend fun remove(id: DocumentID, store: DittoStore) {
         store.execute(
             """
-                UPDATE COLLECTION sale_items_v2 (image ATTACHMENT) UNSET image
+                UPDATE COLLECTION ${SaleItem.COLLECTION_NAME} (image ATTACHMENT) UNSET image
                 WHERE _id.id = :id AND _id.locationId = :locationId
             """.trimIndent(),
             mapOf("id" to id.id, "locationId" to id.locationId)
