@@ -4,11 +4,13 @@ import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Canvas
 import android.graphics.Color
+import android.graphics.ImageDecoder
 import android.graphics.Matrix
 import android.graphics.Paint
 import android.media.ExifInterface
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
+import java.nio.ByteBuffer
 import kotlin.math.ceil
 import kotlin.math.floor
 import kotlin.math.max
@@ -29,6 +31,12 @@ data class PhotoCropRectangle(val left: Int, val top: Int, val side: Int)
 data class PreparedPhoto(val data: ByteArray, val pixelSize: Int, val mimeType: String = "image/jpeg")
 
 object PhotoPreparation {
+    fun preview(data: ByteArray): Bitmap = ImageDecoder.decodeBitmap(ImageDecoder.createSource(ByteBuffer.wrap(data))) { decoder, info, _ ->
+        val scale = min(1.0, 1024.0 / max(info.size.width, info.size.height))
+        decoder.setTargetSize(max(1, (info.size.width * scale).toInt()), max(1, (info.size.height * scale).toInt()))
+        decoder.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
+    }
+
     fun prepare(data: ByteArray, crop: SquarePhotoCrop = SquarePhotoCrop()): PreparedPhoto {
         val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
         BitmapFactory.decodeByteArray(data, 0, data.size, bounds)

@@ -34,30 +34,17 @@ struct SaleItem: Decodable, Hashable, Sendable {
     static let collectionName = "sale_items_v2"
 }
 
-struct SaleItemMetadata: Codable, Hashable, Sendable {
+struct SaleItemMetadata: Hashable, Sendable {
     let documentId: DocumentID
     let name: String
     let price: Price
 
-    private enum CodingKeys: String, CodingKey {
-        case documentId = "_id"
-        case name, price
-    }
 }
 
-struct SaleItemCreation: Encodable, Sendable {
+struct SaleItemCreation: Sendable {
     let metadata: SaleItemMetadata
     let initialQuantity: Int64
 
-    private enum CodingKeys: String, CodingKey {
-        case quantity
-    }
-
-    func encode(to encoder: Encoder) throws {
-        try metadata.encode(to: encoder)
-        var fields = encoder.container(keyedBy: CodingKeys.self)
-        try fields.encode(initialQuantity, forKey: .quantity)
-    }
 }
 
 extension SaleItem: CustomStringConvertible {

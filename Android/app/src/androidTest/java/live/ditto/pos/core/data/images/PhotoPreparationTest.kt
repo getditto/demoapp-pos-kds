@@ -37,6 +37,18 @@ class PhotoPreparationTest {
                         saveAttributes()
                     }
                     val prepared = PhotoPreparation.prepare(file.readBytes())
+                    val preview = PhotoPreparation.preview(file.readBytes())
+                    try {
+                        assertEquals(if (orientation < 5) 120 else 80, preview.width)
+                        assertEquals(if (orientation < 5) 80 else 120, preview.height)
+                        listOf(preview.width / 4 to preview.height / 4, preview.width * 3 / 4 to preview.height / 4, preview.width / 4 to preview.height * 3 / 4, preview.width * 3 / 4 to preview.height * 3 / 4).forEachIndexed { index, point ->
+                            val pixel = preview.getPixel(point.first, point.second)
+                            val color = PhotoTestImages.colors[expected[orientation - 1][index]]
+                            assertTrue(abs(Color.red(pixel) - Color.red(color)) < 25 && abs(Color.green(pixel) - Color.green(color)) < 25 && abs(Color.blue(pixel) - Color.blue(color)) < 25)
+                        }
+                    } finally {
+                        preview.recycle()
+                    }
                     val image = requireNotNull(BitmapFactory.decodeByteArray(prepared.data, 0, prepared.data.size))
                     try {
                         assertEquals(80, image.width)

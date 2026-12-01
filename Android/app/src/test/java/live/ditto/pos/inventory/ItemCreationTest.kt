@@ -1,0 +1,89 @@
+package live.ditto.pos.inventory
+
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.async
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
+import live.ditto.pos.core.data.SaleItemCreation
+import live.ditto.pos.core.presentation.images.PhotoCropModel
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class ItemCreationTest {
+    @Test
+    fun `draft validates exact USD and whole quantity before creating anything`() = runBlocking {
+        val writes = mutableListOf<SaleItemCreation>()
+        val model = ItemCreationModel("A", { "A" }) { payload, _ -> writes.add(payload) }
+        model.update { it.copy(name = "  Free sample  ", price = "0", quantity = "12") }
+        assertTrue(writes.isEmpty())
+        assertEquals("Free sample", model.state.value.draft.payload?.metadata?.name)
+        assertEquals(12L, model.state.value.draft.payload?.initialQuantity)
+        for (invalid in listOf("", "-1", "1.234", "1e2", "NaN", "21474836.48", "999999999999999999999999")) {
+            model.update { it.copy(price = invalid) }
+            assertFalse(invalid, model.submit())
+            assertNotNull(invalid, model.state.value.draft.priceError)
+        }
+        model.update { it.copy(price = "0.50") }
+        for (invalid in listOf("", "-1", "1.5", "9223372036854775808")) {
+            model.update { it.copy(quantity = invalid) }
+            assertNull(invalid, model.state.value.draft.payload)
+            assertNotNull(invalid, model.state.value.draft.quantityError)
+        }
+        assertEquals(Int.MAX_VALUE, ItemPriceInput.cents("21474836.47", '.'))
+        assertEquals(125, ItemPriceInput.cents("1,25", ','))
+        model.cancel()
+        assertTrue(writes.isEmpty())
+        assertFalse(model.submit())
+    }
+
+    @Test
+    fun `submission uses captured location and only writes once while awaiting`() = runBlocking {
+        var location = "A"
+        val writes = mutableListOf<SaleItemCreation>()
+        val wrongLocationModel = ItemCreationModel("A", { location }) { payload, _ -> writes.add(payload) }
+        wrongLocationModel.update { it.copy(name = "Coffee", price = "1.95") }
+        location = "B"
+        assertFalse(wrongLocationModel.submit())
+        assertTrue(writes.isEmpty())
+        location = "A"
+        val gate = CompletableDeferred<Unit>()
+        val model = ItemCreationModel("A", { location }) { payload, _ ->
+            writes.add(payload)
+            gate.await()
+        }
+        model.update { it.copy(name = "Coffee", price = "1.95", quantity = "0") }
+        val saving = launch(start = CoroutineStart.UNDISPATCHED) { assertTrue(model.submit()) }
+        val duplicate = async(start = CoroutineStart.UNDISPATCHED) { model.submit() }
+        model.cancel()
+        assertFalse(model.state.value.isFinished)
+        gate.complete(Unit)
+        saving.join()
+        assertFalse(duplicate.await())
+        assertFalse(model.submit())
+        assertEquals(1, writes.size)
+        assertEquals(model.state.value.draft.id, writes.single().metadata.documentId)
+        assertEquals("A", writes.single().metadata.documentId.locationId)
+        assertEquals(0L, writes.single().initialQuantity)
+    }
+
+    @Test
+    fun `crop gestures stay inside the image and match the export rectangle`() {
+        var model = PhotoCropModel(400.0, 200.0).adjusted(panX = 50.0, viewport = 200.0)
+        assertEquals(0.375, model.crop.centerX, 0.0001)
+        assertEquals(live.ditto.pos.core.data.images.PhotoCropRectangle(50, 0, 200), model.crop.rectangle(400, 200))
+        assertEquals(50.0, model.offsetX(200.0), 0.0001)
+        model = model.adjusted(100_000.0, -100_000.0, 200.0, 2.0)
+        assertEquals(live.ditto.pos.core.data.images.PhotoCropRectangle(0, 100, 100), model.crop.rectangle(400, 200))
+        model = model.adjusted(viewport = 200.0, zoom = 0.001)
+        assertEquals(1.0, model.crop.zoom, 0.0001)
+        val crop = model.crop.rectangle(400, 200)
+        assertTrue(crop.left >= 0)
+        assertTrue(crop.left + crop.side <= 400)
+        assertEquals(0, crop.top)
+    }
+}

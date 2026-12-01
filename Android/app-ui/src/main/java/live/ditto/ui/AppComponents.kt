@@ -115,10 +115,36 @@ fun AppRow(title: String, @DrawableRes icon: Int? = null, onClick: () -> Unit, m
 @Composable
 fun AppField(label: String, modifier: Modifier = Modifier, error: String? = null, content: @Composable () -> Unit) {
     Column(modifier, verticalArrangement = Arrangement.spacedBy(AppLayout.gap)) {
-        Text(label, style = MaterialTheme.typography.bodyMedium)
-        Box(Modifier.fillMaxWidth().border(AppLayout.borderWidth, if (error == null) MaterialTheme.colorScheme.outlineVariant else MaterialTheme.colorScheme.error, RoundedCornerShape(AppLayout.buttonRadius)).background(MaterialTheme.colorScheme.surface, RoundedCornerShape(AppLayout.buttonRadius)).padding(AppLayout.mediumGap).heightIn(min = AppLayout.controlHeight)) { content() }
+        Text(label, style = MaterialTheme.typography.bodySmall)
+        Box(
+            Modifier.fillMaxWidth().border(AppLayout.borderWidth, if (error == null) MaterialTheme.colorScheme.outlineVariant else MaterialTheme.colorScheme.error, RoundedCornerShape(AppLayout.buttonRadius))
+                .background(MaterialTheme.colorScheme.surface, RoundedCornerShape(AppLayout.buttonRadius))
+                .heightIn(min = AppLayout.controlHeight).padding(AppLayout.mediumGap),
+            contentAlignment = Alignment.CenterStart
+        ) { content() }
         error?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium) }
     }
+}
+
+@Composable
+fun AppTextInput(
+    value: String,
+    onValueChange: (String) -> Unit,
+    modifier: Modifier = Modifier,
+    keyboardOptions: androidx.compose.foundation.text.KeyboardOptions = androidx.compose.foundation.text.KeyboardOptions.Default,
+    onDone: () -> Unit = {},
+    enabled: Boolean = true
+) {
+    androidx.compose.foundation.text.BasicTextField(
+        value = value,
+        onValueChange = onValueChange,
+        modifier = modifier.fillMaxWidth(),
+        singleLine = true,
+        enabled = enabled,
+        textStyle = MaterialTheme.typography.bodyLarge.copy(color = MaterialTheme.colorScheme.onSurface),
+        keyboardOptions = keyboardOptions,
+        keyboardActions = androidx.compose.foundation.text.KeyboardActions(onDone = { onDone() })
+    )
 }
 
 @Composable

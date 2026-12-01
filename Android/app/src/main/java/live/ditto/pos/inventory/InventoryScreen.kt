@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.foundation.layout.padding
@@ -30,10 +31,13 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
@@ -42,32 +46,69 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.launch
 import live.ditto.pos.core.data.SaleItem
 import live.ditto.pos.core.presentation.images.ProductPhoto
+import live.ditto.pos.core.presentation.navigation.AppPage
+import live.ditto.ui.AppButton
 import live.ditto.ui.AppEmptyState
 import live.ditto.ui.AppEmptyStateStyle
 import live.ditto.ui.AppLayout
 import live.ditto.ui.AppTextButton
+import live.ditto.ui.AppWindowLayout
 import live.ditto.ui.R
 
 @Composable
-fun InventoryScreen(viewModel: InventoryViewModel = hiltViewModel()) {
+fun InventoryScreen(viewModel: InventoryViewModel = hiltViewModel(), onPage: (AppPage?) -> Unit = {}, locationName: String = "") {
     val lifecycle = LocalLifecycleOwner.current.lifecycle
-    DisposableEffect(viewModel, lifecycle) {
-        val observer = LifecycleEventObserver { _, _ -> viewModel.inventory.setVisible(lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) }
+    val creation by viewModel.creation.collectAsStateWithLifecycle()
+    val expanded = AppWindowLayout(LocalConfiguration.current.screenWidthDp.toFloat()).expanded
+    val observeInventory = creation == null || expanded
+    fun cancelCreation() {
+        val model = creation ?: return
+        if (!model.state.value.isSubmitting) {
+            model.cancel()
+            viewModel.finishCreation()
+        }
+    }
+    LaunchedEffect(creation, expanded) {
+        onPage(if (creation != null && !expanded) AppPage("New item", ::cancelCreation) else null)
+    }
+    DisposableEffect(viewModel, lifecycle, observeInventory) {
+        val observer = LifecycleEventObserver { _, _ -> viewModel.inventory.setVisible(observeInventory && lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) }
         lifecycle.addObserver(observer)
-        viewModel.inventory.setVisible(lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED))
+        viewModel.inventory.setVisible(observeInventory && lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED))
         onDispose {
             lifecycle.removeObserver(observer)
             viewModel.inventory.setVisible(false)
         }
     }
-    InventoryContent(viewModel.inventory) { item ->
-        ProductPhoto(item.image, item.documentId, viewModel.repository.photoStore, Modifier.fillMaxSize())
+    val activeForm = creation
+    if (activeForm != null && !expanded) {
+        BackHandler { cancelCreation() }
+        ItemCreationScreen(activeForm, viewModel::finishCreation)
+    } else {
+        InventoryContent(viewModel.inventory, onNewItem = viewModel::beginCreation) { item ->
+            ProductPhoto(item.image, item.documentId, viewModel.repository.photoStore, Modifier.fillMaxSize())
+        }
+        if (activeForm != null) {
+            Dialog(onDismissRequest = ::cancelCreation) {
+                Surface(shape = androidx.compose.foundation.shape.RoundedCornerShape(AppLayout.radius)) {
+                    Column(Modifier.fillMaxWidth().heightIn(max = ItemFormLayout.maximumDialogHeight).padding(top = AppLayout.padding), verticalArrangement = Arrangement.spacedBy(AppLayout.gap)) {
+                        Text("New item", Modifier.padding(horizontal = AppLayout.padding), style = androidx.compose.material3.MaterialTheme.typography.titleLarge)
+                        Text(locationName, Modifier.padding(horizontal = AppLayout.padding), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        ItemCreationScreen(activeForm, viewModel::finishCreation, ::cancelCreation)
+                    }
+                }
+            }
+        }
     }
+}
+
+private object ItemFormLayout {
+    val maximumDialogHeight = 600.dp
 }
 
 @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
-fun InventoryContent(inventory: InventoryModel, modifier: Modifier = Modifier, photo: @Composable (SaleItem) -> Unit) {
+fun InventoryContent(inventory: InventoryModel, modifier: Modifier = Modifier, onNewItem: (() -> Unit)? = null, photo: @Composable (SaleItem) -> Unit) {
     val state by inventory.state.collectAsStateWithLifecycle()
     val fontScale = LocalDensity.current.fontScale
     val scope = rememberCoroutineScope()
@@ -92,9 +133,19 @@ fun InventoryContent(inventory: InventoryModel, modifier: Modifier = Modifier, p
     Column(modifier.fillMaxSize().imePadding()) {
         when {
             state.isLoading -> Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
-            state.items.isEmpty() -> AppEmptyState("No items yet", "Items for this location will appear here.", R.drawable.phosphor_package, Modifier.weight(1f), AppEmptyStateStyle.LARGE)
+            state.items.isEmpty() -> Column(Modifier.weight(1f).fillMaxWidth()) {
+                AppEmptyState("No items yet", "Create an item to start inventory at this location.", R.drawable.phosphor_package, Modifier.weight(1f), AppEmptyStateStyle.LARGE)
+                if (onNewItem != null) AppButton("NEW ITEM", onNewItem, Modifier.fillMaxWidth().padding(AppLayout.padding))
+            }
             else -> LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(AppLayout.mediumGap), contentPadding = androidx.compose.foundation.layout.PaddingValues(AppLayout.padding)) {
-                if (state.edit == null) item { Text("${state.items.size} items", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+                if (state.edit == null) {
+                    item {
+                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                            Text("${state.items.size} items", Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            if (onNewItem != null) AppButton("NEW ITEM", onNewItem)
+                        }
+                    }
+                }
                 items(state.items, key = { it.documentId.id }) { item ->
                     val row = InventoryRowViewModel(item, state.edit, fontScale)
                     val edit = row.edit

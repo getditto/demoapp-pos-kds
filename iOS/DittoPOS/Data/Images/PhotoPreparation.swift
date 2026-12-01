@@ -29,6 +29,16 @@ struct PreparedPhoto: Sendable {
 enum PhotoPreparation {
     enum Failure: Error { case unreadableImage, invalidCrop, encodingFailed, imageTooLarge }
 
+    static func preview(_ data: Data) throws -> CGImage {
+        guard let source = CGImageSourceCreateWithData(data as CFData, nil),
+              let image = CGImageSourceCreateThumbnailAtIndex(source, 0, [
+                kCGImageSourceCreateThumbnailFromImageAlways: true,
+                kCGImageSourceCreateThumbnailWithTransform: true,
+                kCGImageSourceThumbnailMaxPixelSize: 1024
+              ] as CFDictionary) else { throw Failure.unreadableImage }
+        return image
+    }
+
     static func prepare(_ data: Data, crop: SquarePhotoCrop = SquarePhotoCrop()) throws -> PreparedPhoto {
         guard let source = CGImageSourceCreateWithData(data as CFData, nil),
               let properties = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any],

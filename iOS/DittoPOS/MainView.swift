@@ -7,6 +7,8 @@ struct MainView: View {
     @EnvironmentObject var locationsRepository: LocationsRepository
     @StateObject private var viewModel: MainViewModel
     @State private var showingCart = false
+    @State private var inventoryPage: AppPage?
+    @Environment(\.horizontalSizeClass) private var sizeClass
 
     init(locationsRepository: LocationsRepository) {
         _viewModel = StateObject(wrappedValue: MainViewModel(locationsRepository: locationsRepository))
@@ -14,7 +16,7 @@ struct MainView: View {
 
     var body: some View {
         AppShell(selectedTab: $viewModel.selectedTab, needsLocation: viewModel.needsLocation,
-                 location: locationsRepository.currentLocation?.name, showingCart: showingCart, onBackToMenu: { showingCart = false }) {
+                 location: locationsRepository.currentLocation?.name, pages: pages) {
             POSView(ordersRepository: ordersRepository, saleItemsRepository: saleItemsRepository,
                     locationsRepository: locationsRepository,
                     isActive: scenePhase == .active && viewModel.selectedTab == .pos, showingCart: $showingCart)
@@ -26,7 +28,7 @@ struct MainView: View {
                        isActive: scenePhase == .active && viewModel.selectedTab == .orders)
         } inventory: {
             InventoryView(repository: saleItemsRepository, locations: locationsRepository,
-                          isActive: scenePhase == .active && viewModel.selectedTab == .inventory)
+                          isActive: scenePhase == .active && viewModel.selectedTab == .inventory, onPage: { inventoryPage = $0 })
         } settings: {
             SettingsView(onSelectLocation: viewModel.selectLocation)
         } locations: {
@@ -35,5 +37,12 @@ struct MainView: View {
         .onAppear { locationsRepository.setVisible(scenePhase == .active) }
         .onChange(of: scenePhase) { locationsRepository.setVisible($0 == .active) }
         .onDisappear { locationsRepository.setVisible(false) }
+    }
+
+    private var pages: [TabViews: AppPage] {
+        var pages: [TabViews: AppPage] = [:]
+        if showingCart && sizeClass != .regular { pages[.pos] = AppPage(title: "Cart", backAction: { showingCart = false }) }
+        pages[.inventory] = inventoryPage
+        return pages
     }
 }

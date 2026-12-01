@@ -14,6 +14,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -34,6 +35,7 @@ import live.ditto.pos.core.domain.usecase.AppConfigurationStateUseCase.AppConfig
 import live.ditto.pos.core.presentation.composables.DemoLocationsList
 import live.ditto.pos.core.presentation.composables.LocationHeader
 import live.ditto.pos.core.presentation.composables.navigation.PosKdsNavigationBar
+import live.ditto.pos.core.presentation.navigation.AppPage
 import live.ditto.pos.core.presentation.navigation.PosKdsNavHost
 import live.ditto.pos.core.presentation.viewmodel.AppState
 import live.ditto.pos.core.presentation.viewmodel.MainViewModel
@@ -52,13 +54,19 @@ fun PosKdsApp(viewModel: MainViewModel = hiltViewModel(LocalActivity.current)) {
     val configuration by viewModel.configuration.collectAsStateWithLifecycle(minActiveState = Lifecycle.State.RESUMED)
     val appearance by viewModel.appearance.collectAsStateWithLifecycle()
     var showingCart by rememberSaveable { mutableStateOf(false) }
+    var inventoryPage by remember { mutableStateOf<AppPage?>(null) }
+    val expanded = AppWindowLayout(LocalConfiguration.current.screenWidthDp.toFloat()).expanded
+    val pages = buildMap {
+        if (showingCart && !expanded) put("pos", AppPage("Cart") { showingCart = false })
+        inventoryPage?.let { put("inventory", it) }
+    }
     PosKdsShell(
         state = state, needsLocation = configuration == AppConfigurationState.LOCATION_NEEDED,
         appearance = appearance ?: AppAppearance.SYSTEM,
         version = BuildConfig.VERSION_NAME, build = BuildConfig.VERSION_CODE.toString(), sdkVersion = Ditto.VERSION,
         onAppearance = viewModel::setAppearance, onLocation = viewModel::updateCurrentLocation,
-        pos = { PosScreen(showingCart, { showingCart = it }) }, kds = { KdsScreen() }, orders = { OrdersScreen() }, inventory = { InventoryScreen() },
-        showingCart = showingCart, onBackToMenu = { showingCart = false },
+        pos = { PosScreen(showingCart, { showingCart = it }) }, kds = { KdsScreen() }, orders = { OrdersScreen() }, inventory = { InventoryScreen(onPage = { inventoryPage = it }, locationName = state.currentLocationName) },
+        pages = pages,
         tools = { onExit -> DittoToolsViewer(ditto = viewModel.requireDitto(), onExitTools = onExit) }
     )
 }
@@ -81,24 +89,25 @@ fun PosKdsShell(
     tools: @Composable (() -> Unit) -> Unit,
     controller: NavHostController = rememberNavController(),
     startDestination: String = "pos",
-    showingCart: Boolean = false,
-    onBackToMenu: () -> Unit = {}
+    pages: Map<String, AppPage> = emptyMap()
 ) {
     val entry by controller.currentBackStackEntryAsState()
     val route = entry?.destination?.route
     val onTools = route == "settings/tools"
     val selecting = route == "settings/locations"
     val expanded = AppWindowLayout(LocalConfiguration.current.screenWidthDp.toFloat()).expanded
-    val cartPage = route == "pos" && showingCart && !expanded
+    val page = pages[route]
     val title = if (needsLocation || selecting) {
         "Select location"
+    } else if (page != null) {
+        page.title
     } else {
         when (route) {
             "kds" -> "Kitchen display"
             "orders" -> "Orders"
             "inventory" -> "Inventory"
             "settings" -> "Settings"
-            else -> if (cartPage) "Cart" else "Point of sale"
+            else -> "Point of sale"
         }
     }
     Scaffold(
@@ -120,7 +129,7 @@ fun PosKdsShell(
                     if (selecting) {
                         IconButton(onClick = { controller.popBackStack() }) { AppIcon(R.drawable.phosphor_arrow_left, description = "Back") }
                     }
-                    LocationHeader(title, location = state.currentLocationName, expanded = expanded, backAction = if (cartPage) onBackToMenu else null)
+                    LocationHeader(title, location = state.currentLocationName, expanded = expanded, backAction = page?.onBack)
                 }
                 if (needsLocation) {
                     if (state.isLoading) {

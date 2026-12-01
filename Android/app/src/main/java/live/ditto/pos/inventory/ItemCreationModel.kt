@@ -1,0 +1,83 @@
+package live.ditto.pos.inventory
+
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import live.ditto.pos.core.data.DocumentID
+import live.ditto.pos.core.data.Price
+import live.ditto.pos.core.data.SaleItemCreation
+import live.ditto.pos.core.data.SaleItemMetadata
+import live.ditto.pos.core.data.images.PreparedPhoto
+import java.text.DecimalFormatSymbols
+import java.util.UUID
+
+data class NewItemDraft(
+    val id: DocumentID,
+    val name: String = "",
+    val price: String = "",
+    val quantity: String = "0",
+    val photo: PreparedPhoto? = null
+) {
+    val nameError: String? get() = if (name.trim().isEmpty()) "Enter an item name." else null
+    val priceError: String? get() = if (ItemPriceInput.cents(price) == null) "Enter a USD price of 0 or more, with up to two decimal places." else null
+    val quantityError: String? get() = QuantityEdit(id, quantity).error
+    val payload: SaleItemCreation? get() {
+        if (nameError != null) return null
+        val cents = ItemPriceInput.cents(price) ?: return null
+        val count = QuantityEdit(id, quantity).value ?: return null
+        return SaleItemCreation(SaleItemMetadata(id, name.trim(), Price(cents)), count)
+    }
+}
+
+object ItemPriceInput {
+    fun cents(text: String, decimalSeparator: Char = DecimalFormatSymbols.getInstance().decimalSeparator): Int? {
+        val normalized = text.trim().replace(decimalSeparator, '.')
+        val parts = normalized.split('.')
+        if (parts.size !in 1..2 ||
+            normalized.isEmpty() ||
+            parts.all { it.isEmpty() } ||
+            parts.any { part -> part.any { it !in '0'..'9' } } ||
+            (parts.size == 2 && parts[1].length > 2)
+        ) {
+            return null
+        }
+        val whole = parts[0].ifEmpty { "0" }.toLongOrNull() ?: return null
+        if (whole > Int.MAX_VALUE / 100) return null
+        val pennies = parts.getOrElse(1) { "" }.padEnd(2, '0').toLong()
+        val total = whole * 100 + pennies
+        return total.takeIf { it <= Int.MAX_VALUE }?.toInt()
+    }
+}
+
+data class ItemCreationState(val draft: NewItemDraft, val attemptedSave: Boolean = false, val isSubmitting: Boolean = false, val isFinished: Boolean = false)
+
+class ItemCreationModel(
+    locationId: String,
+    private val currentLocation: () -> String?,
+    private val create: suspend (SaleItemCreation, PreparedPhoto?) -> Unit
+) {
+    private val mutableState = MutableStateFlow(ItemCreationState(NewItemDraft(DocumentID(UUID.randomUUID().toString(), locationId))))
+    val state = mutableState.asStateFlow()
+
+    fun update(transform: (NewItemDraft) -> NewItemDraft) {
+        if (!state.value.isSubmitting && !state.value.isFinished) mutableState.value = state.value.copy(draft = transform(state.value.draft))
+    }
+
+    fun cancel() {
+        if (!state.value.isSubmitting) mutableState.value = state.value.copy(isFinished = true)
+    }
+
+    suspend fun submit(): Boolean {
+        val current = state.value
+        if (current.isSubmitting || current.isFinished || currentLocation() != current.draft.id.locationId) return false
+        mutableState.value = current.copy(attemptedSave = true)
+        val payload = current.draft.payload ?: return false
+        mutableState.value = state.value.copy(isSubmitting = true)
+        try {
+            create(payload, current.draft.photo)
+            mutableState.value = state.value.copy(isFinished = true)
+            return true
+        } finally {
+            mutableState.value = state.value.copy(isSubmitting = false)
+        }
+    }
+}

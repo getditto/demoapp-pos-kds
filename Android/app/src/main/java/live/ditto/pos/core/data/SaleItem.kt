@@ -2,10 +2,6 @@ package live.ditto.pos.core.data
 
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
-import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.JsonPrimitive
-import kotlinx.serialization.json.encodeToJsonElement
-import kotlinx.serialization.json.jsonObject
 import live.ditto.pos.core.data.images.PhotoReference
 
 @Serializable
@@ -23,15 +19,10 @@ data class SaleItem(
     }
 }
 
-@Serializable
 data class SaleItemMetadata(
-    @SerialName("_id") val documentId: DocumentID,
+    val documentId: DocumentID,
     val name: String,
     val price: Price
 )
 
-data class SaleItemCreation(val metadata: SaleItemMetadata, val initialQuantity: Long) {
-    fun json(): String = JsonObject(
-        dittoJson.encodeToJsonElement(metadata).jsonObject + ("quantity" to JsonPrimitive(initialQuantity))
-    ).toString()
-}
+data class SaleItemCreation(val metadata: SaleItemMetadata, val initialQuantity: Long)
