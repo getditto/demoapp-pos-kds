@@ -23,8 +23,13 @@ struct ItemFormDraft {
             || (photo.isRemoved && original.photo.original != nil)
     }
 
+    mutating func updatePrice(_ text: String) {
+        guard ItemPriceInput.acceptsInput(text) else { return }
+        price = text
+    }
+
     mutating func updateQuantity(_ text: String) {
-        guard QuantityEdit(id: id, text: quantity).acceptsInput(text) else { return }
+        guard text != quantity, QuantityEdit(id: id, text: quantity).acceptsInput(text) else { return }
         quantity = text
     }
 
@@ -48,23 +53,25 @@ struct ItemFormDraft {
 }
 
 enum ItemPriceInput {
-    // Android stores Price.amount as a 32-bit Int; accept the same range on both platforms.
-    private static let maximumCents = Int(Int32.max)
-    private static let centsPerDollar = 100
+    // Android's existing Price.amount stores cents in a 32-bit Int.
+    private static let maximumCents = Decimal(Int32.max)
 
     static func text(_ price: Price) -> String {
         "\(price.amount / 100)\(Locale.current.decimalSeparator ?? ".")\(String(format: "%02d", price.amount % 100))"
     }
 
+    static func acceptsInput(_ text: String, decimalSeparator: String = Locale.current.decimalSeparator ?? ".") -> Bool
+    {
+        let normalized = text.replacingOccurrences(of: decimalSeparator, with: ".")
+        return normalized.range(of: #"[0-9]*(\.[0-9]{0,2})?"#, options: .regularExpression)
+            == normalized.startIndex..<normalized.endIndex
+    }
+
     static func cents(_ text: String, decimalSeparator: String = Locale.current.decimalSeparator ?? ".") -> Int? {
-        let normalized = text.trimmingCharacters(in: .whitespacesAndNewlines)
-            .replacingOccurrences(of: decimalSeparator, with: ".")
-        guard normalized.contains(where: \.isNumber),
-            normalized.range(of: #"^[0-9]*(\.[0-9]{0,2})?$"#, options: .regularExpression) != nil,
-            let dollars = Decimal(string: normalized, locale: Locale(identifier: "en_US_POSIX"))
-        else { return nil }
-        let cents = dollars * Decimal(centsPerDollar)
-        guard cents <= Decimal(maximumCents) else { return nil }
+        let normalized = text.replacingOccurrences(of: decimalSeparator, with: ".")
+        guard normalized != ".", let dollars = Decimal(string: normalized) else { return nil }
+        let cents = dollars * 100
+        guard cents >= 0, cents <= maximumCents else { return nil }
         return NSDecimalNumber(decimal: cents).intValue
     }
 }

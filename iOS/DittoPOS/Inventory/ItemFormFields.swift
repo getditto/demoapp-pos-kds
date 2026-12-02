@@ -38,11 +38,12 @@ struct ItemFormFields: View {
                         .textInputAutocapitalization(.words).submitLabel(.next).onSubmit { focusedField = .price }
                 }
                 AppField("Price (USD)", error: presentation.priceError) {
-                    TextField("0.00", text: $draft.price).keyboardType(.decimalPad)
+                    AppTextInput("0.00", text: Binding(get: { draft.price }, set: { draft.updatePrice($0) }))
+                        .keyboardType(.decimalPad)
                         .focused($focusedField, equals: .price).accessibilityLabel("Price (USD)")
                 }
                 AppField(presentation.quantityLabel, error: presentation.quantityError) {
-                    TextField("0", text: Binding(get: { draft.quantity }, set: { draft.updateQuantity($0) }))
+                    AppTextInput("0", text: Binding(get: { draft.quantity }, set: { draft.updateQuantity($0) }))
                         .keyboardType(.numberPad)
                         .focused($focusedField, equals: .quantity).accessibilityLabel(presentation.quantityLabel)
                 }

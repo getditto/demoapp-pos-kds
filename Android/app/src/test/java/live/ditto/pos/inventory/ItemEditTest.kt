@@ -82,6 +82,9 @@ class ItemEditTest {
         val writes = mutableListOf<SaleItemEdit>()
         val model = ItemEditModel(item(), { "A" }, { writes += it }, {})
         model.update { it.withQuantityInput("2") }
+        assertFalse(model.canSave)
+        model.update { it.withQuantityInput("") }
+        model.update { it.withQuantityInput("2") }
         assertTrue(model.canSave)
         assertTrue(model.submit())
         assertEquals(2L, writes.single().quantity)

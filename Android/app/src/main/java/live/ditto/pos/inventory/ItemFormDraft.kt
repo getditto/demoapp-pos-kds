@@ -21,8 +21,11 @@ data class ItemFormDraft(
     fun hasChanges(original: ItemFormDraft): Boolean =
         metadata != original.metadata || quantityWasEdited || photo.selected != null || (photo.isRemoved && original.photo.original != null)
 
+    fun withPriceInput(text: String): ItemFormDraft =
+        if (ItemPriceInput.acceptsInput(text)) copy(price = text) else this
+
     fun withQuantityInput(text: String): ItemFormDraft =
-        if (QuantityEdit(id, quantity).acceptsInput(text)) copy(quantity = text, quantityWasEdited = true) else this
+        if (text != quantity && QuantityEdit(id, quantity).acceptsInput(text)) copy(quantity = text, quantityWasEdited = true) else this
 
     val metadata: SaleItemMetadata? get() {
         if (nameError != null) return null
@@ -40,17 +43,17 @@ data class ItemFormDraft(
 
 object ItemPriceInput {
     private val decimalInput = Regex("[0-9]*(\\.[0-9]{0,2})?")
-    private val centsPerDollar = 100.toBigDecimal()
     private val maximumCents = Int.MAX_VALUE.toBigDecimal()
 
     fun text(price: Price): String = "${price.amount / 100}${DecimalFormatSymbols.getInstance().decimalSeparator}${(price.amount % 100).toString().padStart(2, '0')}"
 
+    fun acceptsInput(text: String, decimalSeparator: Char = DecimalFormatSymbols.getInstance().decimalSeparator): Boolean =
+        decimalInput.matches(text.replace(decimalSeparator, '.'))
+
     fun cents(text: String, decimalSeparator: Char = DecimalFormatSymbols.getInstance().decimalSeparator): Int? {
-        val normalized = text.trim().replace(decimalSeparator, '.')
-        if (!decimalInput.matches(normalized)) return null
-        val dollars = normalized.toBigDecimalOrNull() ?: return null
-        val cents = dollars * centsPerDollar
-        return cents.takeIf { it <= maximumCents }?.toInt()
+        val dollars = text.replace(decimalSeparator, '.').toBigDecimalOrNull() ?: return null
+        val cents = dollars * 100.toBigDecimal()
+        return cents.takeIf { it.signum() >= 0 && it <= maximumCents }?.toInt()
     }
 }
 

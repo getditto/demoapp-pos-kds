@@ -39,7 +39,7 @@ fun ItemFormFields(presentation: ItemFormPresentation, onChange: (ItemFormDraft)
             AppTextInput(draft.name, { onChange(draft.copy(name = it)) }, Modifier.semantics { contentDescription = "Item name" }, keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next), enabled = !presentation.isSubmitting)
         }
         AppField("Price (USD)", error = presentation.priceError) {
-            AppTextInput(draft.price, { onChange(draft.copy(price = it)) }, Modifier.semantics { contentDescription = "Price (USD)" }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Next), enabled = !presentation.isSubmitting)
+            AppTextInput(draft.price, { onChange(draft.withPriceInput(it)) }, Modifier.semantics { contentDescription = "Price (USD)" }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Next), enabled = !presentation.isSubmitting)
         }
         AppField(presentation.quantityLabel, error = presentation.quantityError) {
             AppTextInput(draft.quantity, { onChange(draft.withQuantityInput(it)) }, Modifier.semantics { contentDescription = presentation.quantityLabel }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done), onDone = { focus.clearFocus() }, enabled = !presentation.isSubmitting)

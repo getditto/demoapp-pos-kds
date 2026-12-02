@@ -2,6 +2,7 @@ package live.ditto.pos.inventory
 
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -58,6 +59,12 @@ class ItemEditPresentationTest {
                 }
                 compose.waitUntil(5000) { model.editing.value != null }
                 compose.onNodeWithText("SAVE CHANGES").assertIsNotEnabled()
+                compose.onNodeWithContentDescription("Price (USD)").performTextReplacement("letters")
+                compose.onNodeWithContentDescription("Price (USD)").assertTextEquals("1.95")
+                compose.onNodeWithContentDescription("Quantity").performTextReplacement("-1")
+                compose.onNodeWithContentDescription("Quantity").assertTextEquals("2")
+                compose.onNodeWithText("SAVE CHANGES").assertIsNotEnabled()
+                compose.runOnIdle { assertEquals(false, model.editing.value?.state?.value?.draft?.quantityWasEdited) }
                 compose.onNodeWithContentDescription("Item name").performTextReplacement(" ")
                 compose.onNodeWithText("SAVE CHANGES").assertIsNotEnabled()
                 compose.onNodeWithText("Enter an item name.").assertExists()

@@ -1,3 +1,4 @@
+import DittoSwift
 import XCTest
 
 @MainActor final class ItemEditTests: XCTestCase {
@@ -62,6 +63,9 @@ import XCTest
     func testRetypingTheOpeningQuantityIsAnIntentionalRestart() async throws {
         var writes: [SaleItemEdit] = []
         let model = ItemEditModel(item: item(), currentLocation: { "A" }, save: { writes.append($0) }, delete: { _ in })
+        model.draft.updateQuantity("2")
+        XCTAssertFalse(model.canSave)
+        model.draft.updateQuantity("")
         model.draft.updateQuantity("2")
         XCTAssertTrue(model.canSave)
         let saved = try await model.submit()
@@ -205,5 +209,42 @@ import XCTest
         XCTAssertFalse(deleted)
         XCTAssertEqual(saves, 1)
         XCTAssertEqual(deletes, 0)
+    }
+
+    func testNativeRejectedEditsDoNotRestartStockButRetypingTheOpeningQuantityDoes() async throws {
+        try await TestDitto.withInstance { ditto in
+            var writes: [SaleItemEdit] = []
+            let metadataEdit = ItemEditModel(
+                item: item(), currentLocation: { "A" }, save: { writes.append($0) }, delete: { _ in })
+            try await ItemFormTestHost.withFields(
+                in: ItemEditView(model: metadataEdit, photoStore: ditto.store, onFinish: {})
+            ) { fields in
+                try await ItemFormTestHost.replace(fields.price, with: "letters")
+                XCTAssertEqual(fields.price.text, "1.95")
+                try await ItemFormTestHost.replace(fields.quantity, with: "-1")
+                XCTAssertEqual(fields.quantity.text, "2")
+                XCTAssertFalse(metadataEdit.draft.quantityWasEdited)
+                XCTAssertFalse(metadataEdit.canSave)
+                try await ItemFormTestHost.replace(fields.name, with: "Renamed")
+                XCTAssertTrue(writes.isEmpty)
+                let saved = try await metadataEdit.submit()
+                XCTAssertTrue(saved)
+                XCTAssertNil(writes.last?.quantity)
+                XCTAssertEqual(writes.last?.metadata.name, "Renamed")
+            }
+            let quantityEdit = ItemEditModel(
+                item: item(), currentLocation: { "A" }, save: { writes.append($0) }, delete: { _ in })
+            try await ItemFormTestHost.withFields(
+                in: ItemEditView(model: quantityEdit, photoStore: ditto.store, onFinish: {})
+            ) { fields in
+                try await ItemFormTestHost.replace(fields.quantity, with: "")
+                XCTAssertFalse(quantityEdit.canSave)
+                try await ItemFormTestHost.replace(fields.quantity, with: "2")
+                XCTAssertTrue(quantityEdit.canSave)
+                let saved = try await quantityEdit.submit()
+                XCTAssertTrue(saved)
+                XCTAssertEqual(writes.last?.quantity, 2)
+            }
+        }
     }
 }
