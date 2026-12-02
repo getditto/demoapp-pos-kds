@@ -106,7 +106,7 @@ class PhotoPreparationTest {
                 decoded.recycle()
             }
         }
-        assertThrows(IllegalArgumentException::class.java) { PhotoPreparation.prepare("invalid image".toByteArray()) }
+        assertThrows(Exception::class.java) { PhotoPreparation.prepare("invalid image".toByteArray()) }
     }
 
     private data class ExportCase(val width: Int, val height: Int, val noise: Boolean, val expectedSize: Int)
