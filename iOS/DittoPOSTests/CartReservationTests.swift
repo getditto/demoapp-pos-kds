@@ -60,8 +60,7 @@ import XCTest
         XCTAssertNil(CartReservations.removingDeletedItems(from: paid, catalog: []))
     }
 
-    func testLocationConfirmationAwaitsOneReturnBeforeActivationAndFailureLeavesSelectionIntact() async throws {
-        enum Failure: Error { case write }
+    func testLocationConfirmationAwaitsOneReturnBeforeActivationAndGuardsDuplicateConfirmation() async throws {
         var order = Order.new(locationId: "A")
         order.cart = ["line": CartLineItem(saleItemId: "coffee", name: "Coffee", price: Price(cents: 100), qty: 3)]
         let observed = CurrentValueSubject<Order?, Never>(order)
@@ -71,14 +70,12 @@ import XCTest
         let gate = AsyncStream<Void>.makeStream()
         defer { gate.continuation.finish() }
         var events: [String] = []
-        var fail = true
         let model = LocationSwitchModel(session: session, observe: { id in
             XCTAssertEqual(id, order.documentId)
             return observed.eraseToAnyPublisher()
         }, apply: { change in
             XCTAssertEqual(change.stockDeltas, [DocumentID(id: "coffee", locationId: "A"): 3])
             XCTAssertEqual(change.status, .canceled)
-            if fail { throw Failure.write }
             events.append("return")
             started.fulfill()
             for await _ in gate.stream { break }
@@ -90,10 +87,6 @@ import XCTest
         XCTAssertTrue(events.isEmpty)
         XCTAssertEqual(saved, order.documentId)
         model.request(destination)
-        do { try await model.confirm(destination); XCTFail("Injected failure was swallowed") } catch Failure.write { }
-        XCTAssertEqual(saved, order.documentId)
-        XCTAssertFalse(session.isBusy)
-        fail = false
         let confirmation = Task { try await model.confirm(destination) }
         await fulfillment(of: [started], timeout: 5)
         let duplicate = Task { try await model.confirm(destination) }

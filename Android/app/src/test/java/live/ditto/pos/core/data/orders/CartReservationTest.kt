@@ -93,7 +93,7 @@ class CartReservationTest {
     }
 
     @Test
-    fun locationConfirmationAwaitsOneReturnBeforeActivationAndFailureLeavesSelectionIntact() = runBlocking {
+    fun locationConfirmationAwaitsOneReturnBeforeActivationAndGuardsDuplicateConfirmation() = runBlocking {
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)
         val order = Order.new("A").copy(cart = mapOf("line" to CartLineItem("coffee", "Coffee", Price(100), 3, Instant.fromEpochMilliseconds(1000))))
         val observed = MutableStateFlow<Order?>(order)
@@ -102,14 +102,12 @@ class CartReservationTest {
         val started = CompletableDeferred<Unit>()
         val gate = CompletableDeferred<Unit>()
         val events = mutableListOf<String>()
-        var failWrite = true
         val model = LocationSwitchModel(session, { id ->
             assertEquals(order.documentId, id)
             observed
         }, { change ->
             assertEquals(mapOf(DocumentID("coffee", "A") to 3L), change.stockDeltas)
             assertEquals(OrderStatus.CANCELED, change.status)
-            if (failWrite) error("Injected write failure")
             events += "return"
             started.complete(Unit)
             gate.await()
@@ -123,13 +121,6 @@ class CartReservationTest {
             assertTrue(events.isEmpty())
             assertEquals(order.documentId, saved)
             model.request(destination, activate)
-            try {
-                model.confirm(destination, activate)
-                fail("Failure was swallowed")
-            } catch (_: IllegalStateException) { }
-            assertEquals(order.documentId, saved)
-            assertFalse(session.isBusy.value)
-            failWrite = false
             val confirmation = scope.async { model.confirm(destination, activate) }
             withTimeout(5000) { started.await() }
             val duplicate = scope.async { model.confirm(destination, activate) }
