@@ -2,6 +2,8 @@ import DittoSwift
 import Foundation
 
 enum PhotoAttachments {
+    enum Change: Sendable { case keep, remove, replace(DittoAttachment) }
+
     static func importPhoto(_ data: Data, mimeType: String, store: DittoStore) async throws -> DittoAttachment {
         try await store.newAttachment(data: data, metadata: ["mime_type": mimeType])
     }

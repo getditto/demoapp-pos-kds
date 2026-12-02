@@ -10,7 +10,7 @@ public struct AppButtonStyle: ButtonStyle {
             .multilineTextAlignment(.center)
             .padding(.horizontal, AppLayout.padding)
             .frame(minHeight: AppLayout.controlHeight)
-            .foregroundStyle(isEnabled ? foreground : AppColors.disabledText)
+            .foregroundStyle(isEnabled ? (configuration.role == .destructive ? AppColors.critical : foreground) : AppColors.disabledText)
             .background(isEnabled ? background : kind == .text ? .clear : AppColors.disabled,
                         in: RoundedRectangle(cornerRadius: AppLayout.buttonRadius))
             .overlay(RoundedRectangle(cornerRadius: AppLayout.buttonRadius)

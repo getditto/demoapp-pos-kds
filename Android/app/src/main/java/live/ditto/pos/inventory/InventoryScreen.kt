@@ -59,17 +59,19 @@ import live.ditto.ui.R
 fun InventoryScreen(viewModel: InventoryViewModel = hiltViewModel(), onPage: (AppPage?) -> Unit = {}, locationName: String = "") {
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     val creation by viewModel.creation.collectAsStateWithLifecycle()
+    val editing by viewModel.editing.collectAsStateWithLifecycle()
     val expanded = AppWindowLayout(LocalConfiguration.current.screenWidthDp.toFloat()).expanded
-    val observeInventory = creation == null || expanded
-    fun cancelCreation() {
-        val model = creation ?: return
-        if (!model.state.value.isSubmitting) {
-            model.cancel()
-            viewModel.finishCreation()
-        }
+    val hasForm = creation != null || editing != null
+    val observeInventory = !hasForm || expanded
+    val formTitle = if (editing != null) "Edit item" else "New item"
+    fun cancelForm() {
+        if (creation?.state?.value?.isSubmitting == true || editing?.state?.value?.isSubmitting == true) return
+        creation?.cancel()
+        editing?.cancel()
+        viewModel.finishForms()
     }
-    LaunchedEffect(creation, expanded) {
-        onPage(if (creation != null && !expanded) AppPage("New item", ::cancelCreation) else null)
+    LaunchedEffect(creation, editing, expanded) {
+        onPage(if (hasForm && !expanded) AppPage(formTitle, ::cancelForm) else null)
     }
     DisposableEffect(viewModel, lifecycle, observeInventory) {
         val observer = LifecycleEventObserver { _, _ -> viewModel.inventory.setVisible(observeInventory && lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) }
@@ -80,21 +82,27 @@ fun InventoryScreen(viewModel: InventoryViewModel = hiltViewModel(), onPage: (Ap
             viewModel.inventory.setVisible(false)
         }
     }
-    val activeForm = creation
-    if (activeForm != null && !expanded) {
-        BackHandler { cancelCreation() }
-        ItemCreationScreen(activeForm, viewModel::finishCreation)
+    val activeCreation = creation
+    val activeEditing = editing
+    val fields: @Composable (Boolean) -> Unit = { modal ->
+        val onCancel: (() -> Unit)? = if (modal) ::cancelForm else null
+        if (activeCreation != null) ItemCreationScreen(activeCreation, viewModel::finishForms, onCancel)
+        if (activeEditing != null) ItemEditScreen(activeEditing, viewModel.repository.photoStore, viewModel::finishForms, onCancel)
+    }
+    if (hasForm && !expanded) {
+        BackHandler { cancelForm() }
+        fields(false)
     } else {
-        InventoryContent(viewModel.inventory, onNewItem = viewModel::beginCreation) { item ->
+        InventoryContent(viewModel.inventory, onNewItem = viewModel::beginCreation, onEdit = viewModel::beginEditing) { item ->
             ProductPhoto(item.image, item.documentId, viewModel.repository.photoStore, Modifier.fillMaxSize())
         }
-        if (activeForm != null) {
-            Dialog(onDismissRequest = ::cancelCreation) {
+        if (hasForm) {
+            Dialog(onDismissRequest = ::cancelForm) {
                 Surface(shape = androidx.compose.foundation.shape.RoundedCornerShape(AppLayout.radius)) {
                     Column(Modifier.fillMaxWidth().heightIn(max = ItemFormLayout.maximumDialogHeight).padding(top = AppLayout.padding), verticalArrangement = Arrangement.spacedBy(AppLayout.gap)) {
-                        Text("New item", Modifier.padding(horizontal = AppLayout.padding), style = androidx.compose.material3.MaterialTheme.typography.titleLarge)
+                        Text(formTitle, Modifier.padding(horizontal = AppLayout.padding), style = MaterialTheme.typography.titleLarge)
                         Text(locationName, Modifier.padding(horizontal = AppLayout.padding), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        ItemCreationScreen(activeForm, viewModel::finishCreation, ::cancelCreation)
+                        fields(true)
                     }
                 }
             }
@@ -108,9 +116,10 @@ private object ItemFormLayout {
 
 @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
-fun InventoryContent(inventory: InventoryModel, modifier: Modifier = Modifier, onNewItem: (() -> Unit)? = null, photo: @Composable (SaleItem) -> Unit) {
+fun InventoryContent(inventory: InventoryModel, modifier: Modifier = Modifier, onNewItem: (() -> Unit)? = null, onEdit: ((SaleItem) -> Unit)? = null, photo: @Composable (SaleItem) -> Unit) {
     val state by inventory.state.collectAsStateWithLifecycle()
     val fontScale = LocalDensity.current.fontScale
+    val expanded = AppWindowLayout(LocalConfiguration.current.screenWidthDp.toFloat()).expanded
     val scope = rememberCoroutineScope()
     val focus = LocalFocusManager.current
     val keyboard = LocalSoftwareKeyboardController.current
@@ -141,17 +150,17 @@ fun InventoryContent(inventory: InventoryModel, modifier: Modifier = Modifier, o
                 if (state.edit == null) {
                     item {
                         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                            Text("${state.items.size} items", Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text(state.countLabel, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             if (onNewItem != null) AppButton("NEW ITEM", onNewItem)
                         }
                     }
                 }
                 items(state.items, key = { it.documentId.id }) { item ->
-                    val row = InventoryRowViewModel(item, state.edit, fontScale)
+                    val row = InventoryRowViewModel(item, state.edit, fontScale, expanded)
                     val edit = row.edit
                     val requester = remember { BringIntoViewRequester() }
                     LaunchedEffect(imeVisible, edit?.id) { if (imeVisible && edit != null) requester.bringIntoView() }
-                    InventoryItemRow(row, inventory, Modifier.bringIntoViewRequester(requester)) { photo(item) }
+                    InventoryItemRow(row, inventory, Modifier.bringIntoViewRequester(requester), onEdit = onEdit?.let { editItem -> { editItem(item) } }) { photo(item) }
                 }
             }
         }

@@ -31,6 +31,7 @@ struct InventoryState {
     var items: [SaleItem] = []
     var isLoading = true
     var edit: QuantityEdit?
+    var countLabel: String { items.count == 1 ? "1 item" : "\(items.count) items" }
 }
 
 @MainActor final class InventoryModel: ObservableObject {

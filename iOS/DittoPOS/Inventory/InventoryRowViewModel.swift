@@ -29,6 +29,7 @@ struct InventoryRowViewModel {
         canIncrement = edit == nil
         canEdit = activeEdit == nil
     }
+    static let listInsets = EdgeInsets(top: AppLayout.accessoryGap, leading: AppLayout.padding, bottom: AppLayout.accessoryGap, trailing: AppLayout.padding)
     static let digitWidth: CGFloat = 11
     static let minimumDetailsWidth: CGFloat = 72
     private static let maximumQuantityWidth: CGFloat = 144

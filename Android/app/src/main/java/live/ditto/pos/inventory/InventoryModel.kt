@@ -27,7 +27,9 @@ data class QuantityEdit(val id: DocumentID, val text: String) {
     }
 }
 
-data class InventoryState(val items: List<SaleItem> = emptyList(), val isLoading: Boolean = true, val edit: QuantityEdit? = null)
+data class InventoryState(val items: List<SaleItem> = emptyList(), val isLoading: Boolean = true, val edit: QuantityEdit? = null) {
+    val countLabel: String get() = if (items.size == 1) "1 item" else "${items.size} items"
+}
 
 class InventoryModel(
     private val scope: CoroutineScope,

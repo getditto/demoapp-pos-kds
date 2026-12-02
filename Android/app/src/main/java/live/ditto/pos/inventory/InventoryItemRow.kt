@@ -15,6 +15,9 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -43,23 +46,29 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import kotlinx.coroutines.launch
 import live.ditto.ui.AppCounter
+import live.ditto.ui.AppIcon
 import live.ditto.ui.AppLayout
 import live.ditto.ui.AppSurface
+import live.ditto.ui.AppTextButton
 import live.ditto.ui.AppTypography
+import live.ditto.ui.R
 
 @Composable
-internal fun InventoryItemRow(viewModel: InventoryRowViewModel, inventory: InventoryModel, modifier: Modifier = Modifier, photo: @Composable () -> Unit) {
+internal fun InventoryItemRow(viewModel: InventoryRowViewModel, inventory: InventoryModel, modifier: Modifier = Modifier, onEdit: (() -> Unit)? = null, photo: @Composable () -> Unit) {
     val scope = rememberCoroutineScope()
     Column(modifier, verticalArrangement = Arrangement.spacedBy(AppLayout.gap)) {
         AppSurface(contentPadding = PaddingValues(horizontal = AppLayout.gap, vertical = AppLayout.mediumGap)) {
             BoxWithConstraints {
                 val controls: @Composable () -> Unit = {
-                    AppCounter(
-                        canDecrement = viewModel.canDecrement,
-                        canIncrement = viewModel.canIncrement,
-                        decrement = { scope.launch { inventory.step(-1, viewModel.id) } },
-                        increment = { scope.launch { inventory.step(1, viewModel.id) } }
-                    ) { QuantityControl(viewModel, inventory) }
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        AppCounter(
+                            canDecrement = viewModel.canDecrement,
+                            canIncrement = viewModel.canIncrement,
+                            decrement = { scope.launch { inventory.step(-1, viewModel.id) } },
+                            increment = { scope.launch { inventory.step(1, viewModel.id) } }
+                        ) { QuantityControl(viewModel, inventory) }
+                        if (onEdit != null) ItemEditAction(viewModel, onEdit)
+                    }
                 }
                 if (viewModel.stacksControls(maxWidth.value)) {
                     Column(verticalArrangement = Arrangement.spacedBy(AppLayout.mediumGap)) {
@@ -75,6 +84,24 @@ internal fun InventoryItemRow(viewModel: InventoryRowViewModel, inventory: Inven
             }
         }
         viewModel.edit?.error?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
+    }
+}
+
+@Composable
+private fun ItemEditAction(row: InventoryRowViewModel, onEdit: () -> Unit) {
+    var open by remember { mutableStateOf(false) }
+    if (row.expanded) {
+        AppTextButton("EDIT", onEdit, enabled = row.canEdit)
+    } else {
+        Box {
+            IconButton({ open = true }, enabled = row.canEdit) { AppIcon(R.drawable.phosphor_dots_three_vertical, description = "More actions for ${row.name}") }
+            DropdownMenu(open, onDismissRequest = { open = false }) {
+                DropdownMenuItem(text = { Text("Edit item") }, leadingIcon = { AppIcon(R.drawable.phosphor_pencil_simple) }, onClick = {
+                    open = false
+                    onEdit()
+                })
+            }
+        }
     }
 }
 

@@ -1,0 +1,53 @@
+package live.ditto.pos.inventory
+
+import live.ditto.pos.core.data.DocumentID
+import live.ditto.pos.core.data.Price
+import live.ditto.pos.core.data.SaleItem
+import live.ditto.pos.core.data.SaleItemCreation
+import live.ditto.pos.core.data.SaleItemMetadata
+import live.ditto.pos.core.presentation.images.ItemPhotoDraft
+import java.text.DecimalFormatSymbols
+
+data class ItemFormDraft(
+    val id: DocumentID,
+    val name: String = "",
+    val price: String = "",
+    val quantity: String = "0",
+    val photo: ItemPhotoDraft = ItemPhotoDraft(),
+    val quantityWasEdited: Boolean = false
+) {
+    constructor(item: SaleItem) : this(item.documentId, item.name, ItemPriceInput.text(item.price), item.quantity.toString(), ItemPhotoDraft(original = item.image))
+
+    val metadata: SaleItemMetadata? get() {
+        if (nameError != null) return null
+        return ItemPriceInput.cents(price)?.let { SaleItemMetadata(id, name.trim(), Price(it)) }
+    }
+    val nameError: String? get() = if (name.trim().isEmpty()) "Enter an item name." else null
+    val priceError: String? get() = if (ItemPriceInput.cents(price) == null) "Enter a USD price of 0 or more, with up to two decimal places." else null
+    val quantityError: String? get() = QuantityEdit(id, quantity).error
+    val payload: SaleItemCreation? get() {
+        val metadata = metadata ?: return null
+        val count = QuantityEdit(id, quantity).value ?: return null
+        return SaleItemCreation(metadata, count)
+    }
+}
+
+object ItemPriceInput {
+    private val decimalInput = Regex("[0-9]*(\\.[0-9]{0,2})?")
+    private val centsPerDollar = 100.toBigDecimal()
+    private val maximumCents = Int.MAX_VALUE.toBigDecimal()
+
+    fun text(price: Price): String = "${price.amount / 100}${DecimalFormatSymbols.getInstance().decimalSeparator}${(price.amount % 100).toString().padStart(2, '0')}"
+
+    fun cents(text: String, decimalSeparator: Char = DecimalFormatSymbols.getInstance().decimalSeparator): Int? {
+        val normalized = text.trim().replace(decimalSeparator, '.')
+        if (!decimalInput.matches(normalized)) return null
+        val dollars = normalized.toBigDecimalOrNull() ?: return null
+        val cents = dollars * centsPerDollar
+        return cents.takeIf { it <= maximumCents }?.toInt()
+    }
+}
+
+data class ItemFormState(val draft: ItemFormDraft, val kind: ItemFormKind = ItemFormKind.CREATE, val attemptedSave: Boolean = false, val isSubmitting: Boolean = false, val isFinished: Boolean = false) {
+    val presentation: ItemFormPresentation get() = ItemFormPresentation(draft, kind, attemptedSave, isSubmitting)
+}

@@ -7,6 +7,7 @@ import live.ditto.pos.core.data.TestDitto
 import live.ditto.pos.core.data.decodeOrSkip
 import live.ditto.pos.core.data.images.PhotoPreparation
 import live.ditto.pos.core.data.images.PhotoTestImages
+import live.ditto.pos.core.presentation.images.ItemPhotoDraft
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -18,7 +19,7 @@ class ItemCreationStoreTest {
             val repository = catalog()
             for (withPhoto in listOf(false, true)) {
                 val model = ItemCreationModel("A", { "A" }, repository::create)
-                model.update { it.copy(name = if (withPhoto) "Photo item" else "No photo item", price = if (withPhoto) "0" else "30000000.01", quantity = "12", photo = if (withPhoto) PhotoPreparation.prepare(PhotoTestImages.png(Color.RED)) else null) }
+                model.update { it.copy(name = if (withPhoto) "Photo item" else "No photo item", price = if (withPhoto) "0" else "30000000.01", quantity = "12", photo = ItemPhotoDraft(selected = if (withPhoto) PhotoPreparation.prepare(PhotoTestImages.png(Color.RED)) else null)) }
                 val id = model.state.value.draft.id
                 val query = "SELECT * FROM COLLECTION sale_items_v2 (image ATTACHMENT) WHERE _id.id = :id AND _id.locationId = :locationId"
                 val args = mapOf("id" to id.id, "locationId" to id.locationId)
