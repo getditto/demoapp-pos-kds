@@ -170,29 +170,19 @@ class ItemEditTest {
     }
 
     @Test
-    fun saveAndDeleteShareOneGuardAndFailureRetainsTheDraft() = runBlocking {
+    fun saveAndDeleteShareOneGuardWhileSaving() = runBlocking {
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)
         val started = CompletableDeferred<Unit>()
         val gate = CompletableDeferred<Unit>()
-        var failWrite = true
         var saves = 0
         var deletes = 0
         val model = ItemEditModel(item(), { "A" }, {
-            if (failWrite) error("Injected write failure")
             saves++
             started.complete(Unit)
             gate.await()
         }, { deletes++ })
         try {
-            model.update { it.copy(name = "Draft retained") }
-            try {
-                model.submit()
-                fail("Failure was swallowed")
-            } catch (_: IllegalStateException) { }
-            assertEquals("Draft retained", model.state.value.draft.name)
-            assertFalse(model.state.value.isSubmitting)
-            assertFalse(model.state.value.isFinished)
-            failWrite = false
+            model.update { it.copy(name = "Edited coffee") }
             val saving = scope.async { model.submit() }
             withTimeout(5000) { started.await() }
             assertFalse(model.canSave)

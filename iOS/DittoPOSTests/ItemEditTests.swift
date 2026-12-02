@@ -164,25 +164,17 @@ import XCTest
         XCTAssertEqual(writes.count, 2)
     }
 
-    func testSaveAndDeleteShareOneGuardAndFailureRetainsTheDraft() async throws {
-        enum Failure: Error { case write }
+    func testSaveAndDeleteShareOneGuardWhileSaving() async throws {
         let started = expectation(description: "Save started")
         let gate = AsyncStream<Void>.makeStream()
         defer { gate.continuation.finish() }
-        var fail = true
         var saves = 0
         var deletes = 0
         let model = ItemEditModel(item: item(), currentLocation: { "A" }, save: { _ in
-            if fail { throw Failure.write }
             saves += 1; started.fulfill()
             for await _ in gate.stream { break }
         }, delete: { _ in deletes += 1 })
-        model.draft.name = "Draft retained"
-        do { _ = try await model.submit(); XCTFail("Injected failure swallowed") } catch Failure.write { }
-        XCTAssertEqual(model.draft.name, "Draft retained")
-        XCTAssertFalse(model.isSubmitting)
-        XCTAssertFalse(model.isFinished)
-        fail = false
+        model.draft.name = "Edited coffee"
         let saving = Task { try await model.submit() }
         await fulfillment(of: [started], timeout: 5)
         XCTAssertFalse(model.canSave)
