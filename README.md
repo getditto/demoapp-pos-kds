@@ -37,6 +37,16 @@ Phones show the menu at full width and keep **View cart** visible while scrollin
 Open the cart to see recorded quantities and totals, then use Back to return to
 the menu. Tablets keep the menu and cart side by side, with independent scrolling.
 
+Adding or increasing a cart item reserves stock immediately. Decreasing,
+removing or clearing returns those units. Payment does not deduct stock again.
+Unavailable items cannot be added; negative stock received while a cart is open
+blocks payment and explains what needs correcting. Already-held units can still
+be paid for when available stock reaches zero.
+
+Switching locations with an active cart asks for confirmation and returns its
+stock before switching. Tab changes and relaunch keep a locally present cart;
+the existing order-retention policy still applies.
+
 | iOS | Android |
 | --- | --- |
 | <img src="docs/screenshots/pos/ios-phone.png" width="240" alt="iOS menu with pinned cart access" /> | <img src="docs/screenshots/pos/android-phone.png" width="240" alt="Android menu with pinned cart access" /> |
@@ -81,8 +91,8 @@ absolute value with the system numeric keyboard. **Done** commits the value;
 dismissing the keyboard cancels. Zero is valid. Negative counts received from
 other devices remain visible in red, with minus disabled.
 
-Inventory adjustments are independent of POS checkout at this stage. The list
-uses the shared menu and optional photo attachments, and updates while visible.
+POS and Inventory share the same quantities and optional photo attachments.
+Each list updates from its local observer while visible.
 
 <img src="docs/screenshots/inventory/ios-phone-light.png" width="260" alt="iOS Inventory with editable quantities and one-unit controls" />
 <img src="docs/screenshots/inventory/android-phone-light.png" width="260" alt="Android Inventory with editable quantities and one-unit controls" />
