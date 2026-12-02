@@ -26,7 +26,7 @@ struct ItemPhotoInput: View {
                     AppPhoto(image: preview).frame(width: AppLayout.emptyIconSize, height: AppLayout.emptyIconSize)
                     VStack(alignment: .leading, spacing: AppLayout.smallGap) {
                         Text("Photo (optional)").font(AppTypography.caption).foregroundStyle(AppColors.secondaryText)
-                        Text(photo == nil ? "No photo" : "Photo selected").font(AppTypography.footnote)
+                        if photo == nil { Text("No photo").font(AppTypography.footnote) }
                     }
                     Spacer(minLength: AppLayout.gap)
                     Button { sourceMenu = true } label: { AppIcon(photo == nil ? "plus" : "pencil-simple", size: AppLayout.secondaryIconSize) }

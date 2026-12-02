@@ -87,7 +87,7 @@ fun ItemPhotoInput(photo: PreparedPhoto?, onChange: (PreparedPhoto?) -> Unit) {
                 AppPhoto(preview, Modifier.size(AppLayout.emptyIconSize))
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(AppLayout.smallGap)) {
                     Text("Photo (optional)", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    Text(if (photo == null) "No photo" else "Photo selected", style = MaterialTheme.typography.bodyMedium)
+                    if (photo == null) Text("No photo", style = MaterialTheme.typography.bodyMedium)
                 }
                 Box {
                     IconButton(onClick = { menu = true }) { AppIcon(if (photo == null) R.drawable.phosphor_plus else R.drawable.phosphor_pencil_simple, description = if (photo == null) "Add photo" else "Change photo") }
