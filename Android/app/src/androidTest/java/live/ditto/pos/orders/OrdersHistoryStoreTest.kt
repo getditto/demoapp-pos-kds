@@ -11,6 +11,7 @@ import kotlinx.coroutines.withTimeout
 import live.ditto.pos.core.data.DocumentID
 import live.ditto.pos.core.data.Price
 import live.ditto.pos.core.data.TestDitto
+import live.ditto.pos.core.data.orders.CartReservations
 import live.ditto.pos.core.data.orders.Order
 import live.ditto.pos.core.data.orders.OrdersHistory
 import live.ditto.pos.core.data.orders.OrdersHistoryState
@@ -71,9 +72,9 @@ class OrdersHistoryStoreTest {
                     history.await { total == 100 && pageIndex == 1 && orders.size == 50 }
                     insert(order(101))
                     history.await { total == 101 && pageIndex == 1 && canNext }
-                    repository.upsert(order(200))
+                    repository.upsert(order(201))
                     history.await { total == 102 }
-                    repository.clearCart(order(200))
+                    repository.apply(requireNotNull(CartReservations.clearing(order(201))))
                     history.await { total == 101 }
                     history.previous()
                     history.await { pageIndex == 0 && orders.size == 50 }

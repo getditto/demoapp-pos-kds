@@ -92,10 +92,11 @@ fun AppSurface(modifier: Modifier = Modifier, style: AppSurfaceStyle = AppSurfac
 }
 
 @Composable
-fun AppRow(title: String, @DrawableRes icon: Int? = null, onClick: () -> Unit, modifier: Modifier = Modifier, detail: String? = null, eyebrow: String? = null, outlined: Boolean = false, trailing: @Composable RowScope.() -> Unit = { AppIcon(R.drawable.phosphor_caret_right) }) {
+fun AppRow(title: String, @DrawableRes icon: Int? = null, onClick: () -> Unit, modifier: Modifier = Modifier, detail: String? = null, eyebrow: String? = null, outlined: Boolean = false, enabled: Boolean = true, trailing: @Composable RowScope.() -> Unit = { AppIcon(R.drawable.phosphor_caret_right) }) {
     Surface(
         onClick,
         modifier.fillMaxWidth(),
+        enabled = enabled,
         shape = RoundedCornerShape(AppLayout.radius),
         color = MaterialTheme.colorScheme.surface,
         border = if (outlined) BorderStroke(AppLayout.borderWidth, MaterialTheme.colorScheme.outlineVariant) else null

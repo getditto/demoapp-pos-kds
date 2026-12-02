@@ -51,16 +51,6 @@ object OrderCommands {
         )
     }
 
-    suspend fun clearCart(order: Order, store: DittoStore) {
-        if (order.cart.isEmpty()) return
-        // Map entries need explicit removal; omitting them in an upsert retains them.
-        // https://docs.ditto.live/dql/update
-        store.execute(
-            "UPDATE ${Order.COLLECTION_NAME} UNSET ${order.cartPathsForUnset()} WHERE _id.id = :id AND _id.locationId = :locationId",
-            mapOf("id" to order.documentId.id, "locationId" to order.documentId.locationId)
-        )
-    }
-
     suspend fun updateStatus(status: OrderStatus, id: DocumentID, store: DittoStore, at: Instant = Clock.System.now()) {
         val (timestamp, value) = StatusLogDerivation.entry(status, at)
         store.execute(

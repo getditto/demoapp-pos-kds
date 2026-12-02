@@ -133,7 +133,6 @@ class CatalogStoreTest {
             val items = withTimeout(5_000) { catalog.observeLocationSaleItems("00001").first() }
             assertEquals("Burger", items.single { it.documentId.id == "00001" }.name)
             val orders = repository()
-            assertNull(orders.findOrder(order.documentId))
             assertNull(withTimeout(5_000) { orders.observeOrder(order.documentId).first() })
             orders.upsert(order)
             val current = ditto.store.execute("SELECT * FROM pos_orders_v2") { it.decode<Order>() }

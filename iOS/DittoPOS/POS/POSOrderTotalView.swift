@@ -43,7 +43,7 @@ struct POSOrderTotalView: View {
             Text("Clear cart").frame(maxWidth: .infinity)
         }
         .buttonStyle(AppButtonStyle(.text))
-        .disabled(viewModel.presentation.actionsDisabled)
+        .disabled(viewModel.presentation.actionsDisabled || viewModel.isBusy)
     }
 
     private var payButton: some View {
@@ -51,6 +51,6 @@ struct POSOrderTotalView: View {
             Text(viewModel.presentation.payAction).frame(maxWidth: .infinity)
         }
         .buttonStyle(AppButtonStyle())
-        .disabled(viewModel.presentation.actionsDisabled)
+        .disabled(!viewModel.canPay)
     }
 }

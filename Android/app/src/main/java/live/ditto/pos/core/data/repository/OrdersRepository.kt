@@ -22,8 +22,9 @@ import live.ditto.ditto_wrapper.DittoManager
 import live.ditto.pos.core.data.DocumentID
 import live.ditto.pos.core.data.OrderStatus
 import live.ditto.pos.core.data.Payment
-import live.ditto.pos.core.data.decodeOrSkip
 import live.ditto.pos.core.data.observeAsFlow
+import live.ditto.pos.core.data.orders.CartChange
+import live.ditto.pos.core.data.orders.CartCommands
 import live.ditto.pos.core.data.orders.KitchenOrders
 import live.ditto.pos.core.data.orders.Order
 import live.ditto.pos.core.data.orders.OrderCommands
@@ -109,11 +110,6 @@ class OrdersRepository internal constructor(
         OrderCommands.updateStatus(status, id, ditto.store)
     }
 
-    suspend fun findOrder(id: DocumentID): Order? =
-        ditto.store.execute(CURRENT_ORDER_QUERY, mapOf("id" to id.id, "locationId" to id.locationId)) {
-            it.decodeOrSkip<Order>().firstOrNull()
-        }
-
     fun observeHistoryPage(locationId: String, pageIndex: Int): Flow<List<Order>> = observeOrders(
         OrdersHistoryQuery.PAGE,
         mapOf("locationId" to locationId, "offset" to pageIndex * OrdersHistoryQuery.PAGE_SIZE)
@@ -132,8 +128,8 @@ class OrdersRepository internal constructor(
     private fun observeOrders(query: String, arguments: Map<String, Any>): Flow<List<Order>> =
         ditto.store.observeAsFlow(query, arguments)
 
-    suspend fun clearCart(order: Order) {
-        OrderCommands.clearCart(order, ditto.store)
+    suspend fun apply(change: CartChange) {
+        CartCommands.apply(change, ditto.store)
     }
 
     suspend fun runEvictionIfDue() {

@@ -2,6 +2,7 @@ import SwiftUI
 
 struct MainView: View {
     @Environment(\.scenePhase) private var scenePhase
+    @EnvironmentObject var cartSession: CartSession
     @EnvironmentObject var ordersRepository: OrdersRepository
     @EnvironmentObject var saleItemsRepository: SaleItemsRepository
     @EnvironmentObject var locationsRepository: LocationsRepository
@@ -19,7 +20,7 @@ struct MainView: View {
             location: locationsRepository.currentLocation?.name, pages: pages
         ) {
             POSView(ordersRepository: ordersRepository, saleItemsRepository: saleItemsRepository,
-                    locationsRepository: locationsRepository,
+                    locationsRepository: locationsRepository, session: cartSession,
                     isActive: scenePhase == .active && viewModel.selectedTab == .pos, showingCart: $showingCart)
         } kds: {
             KDSView(ordersRepository: ordersRepository,
@@ -33,7 +34,7 @@ struct MainView: View {
         } settings: {
             SettingsView(onSelectLocation: viewModel.selectLocation)
         } locations: {
-            LocationsView(locationsRepository: locationsRepository, onSelect: viewModel.selectLocation)
+            LocationsView(locationsRepository: locationsRepository, ordersRepository: ordersRepository, session: cartSession, onSelect: viewModel.selectLocation)
         }
         .onAppear { locationsRepository.setVisible(scenePhase == .active) }
         .onChange(of: scenePhase) { locationsRepository.setVisible($0 == .active) }

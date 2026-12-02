@@ -40,17 +40,6 @@ enum OrderCommands {
         )
     }
 
-    static func clearCart(of order: Order, executor: any DittoQueryExecuting & Sendable) async throws {
-        guard !order.cart.isEmpty else { return }
-        // Map entries need explicit removal; omitting them in an upsert retains them.
-        // https://docs.ditto.live/dql/update
-        let paths = order.cart.keys.sorted().map { "cart.\(quoteDQLIdentifier($0))" }.joined(separator: ", ")
-        try await executor.execute(
-            query: "UPDATE \(Order.collectionName) UNSET \(paths) WHERE _id.id = :id AND _id.locationId = :locationId",
-            arguments: ["id": order.documentId.id, "locationId": order.documentId.locationId]
-        )
-    }
-
     static func updateStatus(_ status: OrderStatus, of id: DocumentID, at date: Date = Date(), executor: any DittoQueryExecuting & Sendable) async throws {
         let entry = StatusLogDerivation.entry(status, at: date)
         try await executor.execute(

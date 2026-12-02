@@ -116,23 +116,17 @@ import Foundation
         try await OrderCommands.upsert(order, store: store)
     }
 
-    func add(item: CartLineItem, lineItemId: String, to order: Order) {
-        upsert(order: order.addingCartLineItem(item, lineItemId: lineItemId))
-    }
-
     func updateStatus(of order: Order, with status: OrderStatus) {
         let store = store
         Task { try! await OrderCommands.updateStatus(status, of: order.documentId, executor: store) }
     }
 
-    func addPayment(_ payment: Payment, paymentId: String, to order: Order) {
-        let store = store
-        Task { try! await OrderCommands.addPayment(payment, paymentId: paymentId, to: order.documentId, executor: store) }
+    func addPayment(_ payment: Payment, paymentId: String, to order: Order) async throws {
+        try await OrderCommands.addPayment(payment, paymentId: paymentId, to: order.documentId, executor: store)
     }
 
-    func clearCart(of order: Order) {
-        let store = store
-        Task { try! await OrderCommands.clearCart(of: order, executor: store) }
+    func apply(_ change: CartChange) async throws {
+        try await CartCommands.apply(change, store: store)
     }
 
     // MARK: Eviction
@@ -163,10 +157,4 @@ import Foundation
         _ = try await eviction.runIfDue()
     }
 
-    // MARK: Helpers
-
-    private func upsert(order: Order) {
-        let store = store
-        Task { try! await OrderCommands.upsert(order, store: store) }
-    }
 }

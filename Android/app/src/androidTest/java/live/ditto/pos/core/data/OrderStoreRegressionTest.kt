@@ -100,21 +100,6 @@ class OrderStoreRegressionTest {
     }
 
     @Test
-    fun clearPreservesHistoryAndAnotherLocationWithTheSameOrderId() = runBlocking {
-        TestDitto.withInstance {
-            val original = TestDitto.fixture()
-            val other = original.copy(documentId = original.documentId.copy(locationId = "other"))
-            insert(original)
-            insert(other)
-
-            repository().clearCart(original)
-
-            assertEquals(original.copy(cart = emptyMap()), read(original.documentId))
-            assertEquals(other, read(other.documentId))
-        }
-    }
-
-    @Test
     fun evictionIncludesMidnightAndUnpaidOrdersAndRecordsTheSuccessfulRun() = runBlocking {
         TestDitto.withInstance {
             val midnight = Instant.parse("2026-04-01T00:00:00.000Z")
@@ -183,7 +168,6 @@ class OrderStoreRegressionTest {
                     val observedForeign = withTimeout(5_000) { other.receive() }
                     assertEquals(changedForeign.payments.keys, observedForeign?.payments?.keys)
                     assertEquals(foreign.documentId, observedForeign?.documentId)
-                    assertEquals(original.copy(createdAt = updatedAt), requireNotNull(repository.findOrder(original.documentId)))
                 } finally {
                     collection.cancelAndJoin()
                     selectedCollection.cancelAndJoin()

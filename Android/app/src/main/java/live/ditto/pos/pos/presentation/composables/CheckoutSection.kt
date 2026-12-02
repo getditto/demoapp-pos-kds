@@ -23,6 +23,6 @@ fun CheckoutSection(state: PosUiState, layout: PosLayout, onPay: () -> Unit, onC
             Text(state.orderTotal, Modifier.weight(1f), style = layout.totalStyle, textAlign = TextAlign.End)
         }
         AppButton(state.payAction, onPay, Modifier.fillMaxWidth(), enabled = state.canCheckout)
-        AppTextButton("CLEAR CART", onClear, Modifier.fillMaxWidth(), enabled = state.canCheckout)
+        AppTextButton("CLEAR CART", onClear, Modifier.fillMaxWidth(), enabled = state.canEdit)
     }
 }

@@ -69,9 +69,9 @@ import XCTest
             await expect(history) { $0.total == 100 && $0.pageIndex == 1 && $0.orders.count == 50 }
             try await repository.add(order: order(101))
             await expect(history) { $0.total == 101 && $0.pageIndex == 1 && $0.canNext }
-            try await repository.add(order: order(200))
+            try await repository.add(order: order(201))
             await expect(history) { $0.total == 102 }
-            repository.clearCart(of: order(200))
+            try await repository.apply(XCTUnwrap(CartReservations.clearing(order(201))))
             await expect(history) { $0.total == 101 }
             history.previous()
             await expect(history) { $0.pageIndex == 0 && $0.orders.count == 50 }

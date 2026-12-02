@@ -44,8 +44,18 @@ struct POSOrderLineViewModel {
     let id: String
     let line: CartLineItem
     let orderID: DocumentID
+    var shortage: String? = nil
+    var canIncrease = false
+    var canEdit = false
     var name: String { line.name }
     var unitPrice: String { "\(line.price.description) each" }
     var quantity: String { "Quantity: \(line.qty)" }
     var total: String { Price(cents: line.price.amount * line.qty).description }
+}
+
+struct POSStockPresentation {
+    let quantity: Int64
+    var availability: String { quantity > 0 ? "\(quantity) available" : "Out of stock (\(quantity) available)" }
+    var opacity: Double { quantity > 0 ? 1 : AppLayout.disabledOpacity }
+    var availabilityColor: Color { quantity > 0 ? AppColors.secondaryText : AppColors.critical }
 }

@@ -12,6 +12,9 @@ import SwiftUI
 struct POSOrderItemView: View {
     let viewModel: POSOrderLineViewModel
     let store: DittoStore
+    var decrease: () -> Void = {}
+    var increase: () -> Void = {}
+    var remove: () -> Void = {}
 
     var body: some View {
         AppSurface(style: .outlined) {
@@ -26,16 +29,29 @@ struct POSOrderItemView: View {
                 }
                 ViewThatFits(in: .horizontal) {
                     HStack {
-                        Text(viewModel.quantity)
+                        quantityControls
                         Spacer()
                         Text(viewModel.total)
                     }
                     VStack(alignment: .leading, spacing: AppLayout.gap) {
-                        Text(viewModel.quantity)
+                        quantityControls
                         Text(viewModel.total)
                     }
                 }.font(AppTypography.body)
+                if let shortage = viewModel.shortage { Text(shortage).font(AppTypography.caption).foregroundStyle(AppColors.critical) }
             }
+        }
+    }
+
+    private var quantityControls: some View {
+        HStack(spacing: AppLayout.gap) {
+            AppCounter(canDecrement: viewModel.canEdit, canIncrement: viewModel.canIncrease, decrement: decrease, increment: increase) {
+                Text(String(viewModel.line.qty)).font(AppTypography.quantity)
+                    .frame(minWidth: AppLayout.controlHeight, minHeight: AppLayout.controlHeight)
+                    .accessibilityLabel("\(viewModel.name) quantity")
+            }
+            Button(action: remove) { AppIcon("trash", size: AppLayout.secondaryIconSize) }
+                .buttonStyle(AppButtonStyle(.text)).disabled(!viewModel.canEdit).accessibilityLabel("Remove \(viewModel.name)")
         }
     }
 
