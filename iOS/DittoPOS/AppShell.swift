@@ -18,8 +18,9 @@ struct AppShell<POS: View, KDS: View, OrdersPage: View, InventoryPage: View, Set
     private let settings: SettingsPage
     private let locations: Locations
 
-    init(selectedTab: Binding<TabViews>, needsLocation: Bool, location: String?, pages: [TabViews: AppPage] = [:],
-         @ViewBuilder pos: () -> POS, @ViewBuilder kds: () -> KDS,
+    init(
+        selectedTab: Binding<TabViews>, needsLocation: Bool, location: String?, pages: [TabViews: AppPage] = [:],
+        @ViewBuilder pos: () -> POS, @ViewBuilder kds: () -> KDS,
          @ViewBuilder orders: () -> OrdersPage, @ViewBuilder inventory: () -> InventoryPage,
          @ViewBuilder settings: () -> SettingsPage, @ViewBuilder locations: () -> Locations) {
         _selectedTab = selectedTab
@@ -36,7 +37,9 @@ struct AppShell<POS: View, KDS: View, OrdersPage: View, InventoryPage: View, Set
                     locations
                 } else {
                     VStack(spacing: 0) {
-                        LocationHeader(title: pages[selectedTab]?.title ?? title, location: location, backAction: pages[selectedTab]?.backAction)
+                        LocationHeader(
+                            title: pages[selectedTab]?.title ?? title, location: location,
+                            backAction: pages[selectedTab]?.backAction)
                         TabView(selection: $selectedTab) {
                             pos.tabItem { Label { Text("POS") } icon: { AppIcon("cash-register") } }.tag(TabViews.pos)
                             kds.tabItem { Label { Text("KDS") } icon: { AppIcon("cooking-pot") } }.tag(TabViews.kds)

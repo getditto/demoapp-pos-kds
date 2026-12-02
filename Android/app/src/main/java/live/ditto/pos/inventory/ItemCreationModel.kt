@@ -29,22 +29,16 @@ data class NewItemDraft(
 }
 
 object ItemPriceInput {
+    private val decimalInput = Regex("[0-9]*(\\.[0-9]{0,2})?")
+    private val centsPerDollar = 100.toBigDecimal()
+    private val maximumCents = Int.MAX_VALUE.toBigDecimal()
+
     fun cents(text: String, decimalSeparator: Char = DecimalFormatSymbols.getInstance().decimalSeparator): Int? {
         val normalized = text.trim().replace(decimalSeparator, '.')
-        val parts = normalized.split('.')
-        if (parts.size !in 1..2 ||
-            normalized.isEmpty() ||
-            parts.all { it.isEmpty() } ||
-            parts.any { part -> part.any { it !in '0'..'9' } } ||
-            (parts.size == 2 && parts[1].length > 2)
-        ) {
-            return null
-        }
-        val whole = parts[0].ifEmpty { "0" }.toLongOrNull() ?: return null
-        if (whole > Int.MAX_VALUE / 100) return null
-        val pennies = parts.getOrElse(1) { "" }.padEnd(2, '0').toLong()
-        val total = whole * 100 + pennies
-        return total.takeIf { it <= Int.MAX_VALUE }?.toInt()
+        if (!decimalInput.matches(normalized)) return null
+        val dollars = normalized.toBigDecimalOrNull() ?: return null
+        val cents = dollars * centsPerDollar
+        return cents.takeIf { it <= maximumCents }?.toInt()
     }
 }
 

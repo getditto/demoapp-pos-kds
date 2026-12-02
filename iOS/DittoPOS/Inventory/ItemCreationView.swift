@@ -33,12 +33,15 @@ struct ItemCreationView: View {
             .scrollDismissesKeyboard(.interactively)
             HStack(spacing: AppLayout.mediumGap) {
                 if let onCancel {
-                    Button(action: onCancel) { Text("Cancel").frame(maxWidth: .infinity) }.buttonStyle(AppButtonStyle(.secondary))
+                    Button(action: onCancel) { Text("Cancel").frame(maxWidth: .infinity) }.buttonStyle(
+                        AppButtonStyle(.secondary))
                 }
                 Button {
                     focusedField = nil
                     Task { if try await model.submit() { onFinish() } }
-                } label: { Text("Create item").frame(maxWidth: .infinity) }
+                } label: {
+                    Text("Create item").frame(maxWidth: .infinity)
+                }
                 .buttonStyle(AppButtonStyle())
             }.disabled(model.isSubmitting)
         }

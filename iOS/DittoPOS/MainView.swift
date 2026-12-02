@@ -16,7 +16,8 @@ struct MainView: View {
 
     var body: some View {
         AppShell(selectedTab: $viewModel.selectedTab, needsLocation: viewModel.needsLocation,
-                 location: locationsRepository.currentLocation?.name, pages: pages) {
+            location: locationsRepository.currentLocation?.name, pages: pages
+        ) {
             POSView(ordersRepository: ordersRepository, saleItemsRepository: saleItemsRepository,
                     locationsRepository: locationsRepository,
                     isActive: scenePhase == .active && viewModel.selectedTab == .pos, showingCart: $showingCart)
@@ -28,7 +29,7 @@ struct MainView: View {
                        isActive: scenePhase == .active && viewModel.selectedTab == .orders)
         } inventory: {
             InventoryView(repository: saleItemsRepository, locations: locationsRepository,
-                          isActive: scenePhase == .active && viewModel.selectedTab == .inventory, onPage: { inventoryPage = $0 })
+                isActive: scenePhase == .active && viewModel.selectedTab == .inventory, onPage: { inventoryPage = $0 })
         } settings: {
             SettingsView(onSelectLocation: viewModel.selectLocation)
         } locations: {
@@ -41,7 +42,9 @@ struct MainView: View {
 
     private var pages: [TabViews: AppPage] {
         var pages: [TabViews: AppPage] = [:]
-        if showingCart && sizeClass != .regular { pages[.pos] = AppPage(title: "Cart", backAction: { showingCart = false }) }
+        if showingCart && sizeClass != .regular {
+            pages[.pos] = AppPage(title: "Cart", backAction: { showingCart = false })
+        }
         pages[.inventory] = inventoryPage
         return pages
     }

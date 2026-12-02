@@ -13,7 +13,7 @@ enum SaleItemCommands {
             "_id": ["id": metadata.documentId.id, "locationId": metadata.documentId.locationId],
             "name": metadata.name,
             "price": ["amount": metadata.price.amount, "currency": metadata.price.currency.rawValue],
-            "quantity": payload.initialQuantity
+            "quantity": payload.initialQuantity,
         ]
         if let image { document["image"] = image }
         _ = try await store.execute(

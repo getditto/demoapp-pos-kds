@@ -26,7 +26,9 @@ struct PhotoCropView: View {
         self.candidate = candidate
         self.onUse = onUse
         self.onCancel = onCancel
-        _model = State(initialValue: PhotoCropModel(width: Double(candidate.preview.size.width), height: Double(candidate.preview.size.height)))
+        _model = State(
+            initialValue: PhotoCropModel(
+                width: Double(candidate.preview.size.width), height: Double(candidate.preview.size.height)))
     }
 
     var body: some View {
@@ -47,14 +49,20 @@ struct PhotoCropView: View {
                     .frame(width: side, height: side)
                     .clipped()
                     .contentShape(Rectangle())
-                    .gesture(DragGesture().onChanged { value in
-                        model.adjust(panX: value.translation.width - previousDrag.width, panY: value.translation.height - previousDrag.height, viewport: side)
-                        previousDrag = value.translation
-                    }.onEnded { _ in previousDrag = .zero })
-                    .simultaneousGesture(MagnificationGesture().onChanged { value in
-                        model.adjust(viewport: side, zoom: value / previousMagnification)
-                        previousMagnification = value
-                    }.onEnded { _ in previousMagnification = 1 })
+                    .gesture(
+                        DragGesture().onChanged { value in
+                            model.adjust(
+                                panX: value.translation.width - previousDrag.width,
+                                panY: value.translation.height - previousDrag.height, viewport: side)
+                            previousDrag = value.translation
+                        }.onEnded { _ in previousDrag = .zero }
+                    )
+                    .simultaneousGesture(
+                        MagnificationGesture().onChanged { value in
+                            model.adjust(viewport: side, zoom: value / previousMagnification)
+                            previousMagnification = value
+                        }.onEnded { _ in previousMagnification = 1 }
+                    )
                     .accessibilityLabel("Square photo crop")
                     .accessibilityHint("Use the zoom buttons to adjust the crop.")
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -77,9 +85,13 @@ struct PhotoCropView: View {
     }
 
     private func zoomButton(_ icon: String, enabled: Bool, factor: Double) -> some View {
-        Button { model.adjust(viewport: 1, zoom: factor) } label: { AppIcon(icon, size: AppLayout.secondaryIconSize) }
-            .buttonStyle(AppButtonStyle(.secondary)).disabled(!enabled || isPreparing)
-            .accessibilityLabel(icon == "plus" ? "Zoom in" : "Zoom out")
+        Button {
+            model.adjust(viewport: 1, zoom: factor)
+        } label: {
+            AppIcon(icon, size: AppLayout.secondaryIconSize)
+        }
+        .buttonStyle(AppButtonStyle(.secondary)).disabled(!enabled || isPreparing)
+        .accessibilityLabel(icon == "plus" ? "Zoom in" : "Zoom out")
     }
 
     private func usePhoto() {

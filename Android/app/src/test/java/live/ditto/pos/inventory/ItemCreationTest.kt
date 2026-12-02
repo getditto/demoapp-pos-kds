@@ -23,7 +23,7 @@ class ItemCreationTest {
         assertTrue(writes.isEmpty())
         assertEquals("Free sample", model.state.value.draft.payload?.metadata?.name)
         assertEquals(12L, model.state.value.draft.payload?.initialQuantity)
-        for (invalid in listOf("", "-1", "1.234", "1e2", "NaN", "21474836.48", "999999999999999999999999")) {
+        for (invalid in listOf("", ".", "-1", "1.234", "1.230", "1.2.3", "1e2", "NaN", "21474836.48", "999999999999999999999999")) {
             model.update { it.copy(price = invalid) }
             assertFalse(invalid, model.submit())
             assertNotNull(invalid, model.state.value.draft.priceError)
@@ -36,6 +36,9 @@ class ItemCreationTest {
         }
         assertEquals(Int.MAX_VALUE, ItemPriceInput.cents("21474836.47", '.'))
         assertEquals(125, ItemPriceInput.cents("1,25", ','))
+        for ((input, cents) in listOf("0.01" to 1, "0.10" to 10, "8.50" to 850, ".50" to 50, "8." to 800)) {
+            assertEquals(cents, ItemPriceInput.cents(input, '.'))
+        }
         model.cancel()
         assertTrue(writes.isEmpty())
         assertFalse(model.submit())

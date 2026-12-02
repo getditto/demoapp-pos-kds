@@ -11,7 +11,10 @@ struct InventoryView: View {
     @State private var creation: ItemCreationModel?
     @Environment(\.horizontalSizeClass) private var sizeClass
 
-    init(repository: SaleItemsRepository, locations: LocationsRepository, isActive: Bool, onPage: @escaping (AppPage?) -> Void = { _ in }) {
+    init(
+        repository: SaleItemsRepository, locations: LocationsRepository, isActive: Bool,
+        onPage: @escaping (AppPage?) -> Void = { _ in }
+    ) {
         self.repository = repository
         self.locations = locations
         self.isActive = isActive
@@ -36,14 +39,22 @@ struct InventoryView: View {
             inventory.setVisible(isActive && (creation == nil || sizeClass == .regular))
             updatePage()
         }
-        .sheet(item: Binding(get: { sizeClass == .regular ? creation : nil }, set: { if $0 == nil && sizeClass == .regular { finishCreation() } })) { model in
+        .sheet(
+            item: Binding(
+                get: { sizeClass == .regular ? creation : nil },
+                set: { if $0 == nil && sizeClass == .regular { finishCreation() } })
+        ) { model in
             VStack(alignment: .leading, spacing: AppLayout.gap) {
                 Text("New item").font(AppTypography.title).padding(.horizontal, AppLayout.padding)
-                Text(locations.currentLocation?.name ?? "").font(AppTypography.footnote).foregroundStyle(AppColors.secondaryText).padding(.horizontal, AppLayout.padding)
-                ItemCreationView(model: model, onFinish: finishCreation, onCancel: {
-                    model.cancel()
-                    finishCreation()
-                })
+                Text(locations.currentLocation?.name ?? "").font(AppTypography.footnote).foregroundStyle(
+                    AppColors.secondaryText
+                ).padding(.horizontal, AppLayout.padding)
+                ItemCreationView(
+                    model: model, onFinish: finishCreation,
+                    onCancel: {
+                        model.cancel()
+                        finishCreation()
+                    })
             }
             .padding(.top, AppLayout.padding)
             .background(AppColors.background)
@@ -55,7 +66,8 @@ struct InventoryView: View {
     private func beginCreation() {
         guard let id = locations.currentLocationId else { return }
         inventory.cancelEditing()
-        let model = ItemCreationModel(locationId: id, currentLocation: { locations.currentLocationId }, create: repository.create)
+        let model = ItemCreationModel(
+            locationId: id, currentLocation: { locations.currentLocationId }, create: repository.create)
         creation = model
         inventory.setVisible(isActive && sizeClass == .regular)
         updatePage()
@@ -63,11 +75,14 @@ struct InventoryView: View {
 
     private func updatePage() {
         guard let model = creation, sizeClass != .regular else { onPage(nil); return }
-        onPage(AppPage(title: "New item", backAction: {
-            guard !model.isSubmitting else { return }
-            model.cancel()
-            finishCreation()
-        }))
+        onPage(
+            AppPage(
+                title: "New item",
+                backAction: {
+                    guard !model.isSubmitting else { return }
+                    model.cancel()
+                    finishCreation()
+                }))
     }
 
     private func finishCreation() {
@@ -90,8 +105,12 @@ struct InventoryContent<Photo: View>: View {
                 ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
             } else if inventory.state.items.isEmpty {
                 VStack {
-                    AppEmptyState("No items yet", message: "Create an item to start inventory at this location.", icon: "package", style: .large)
-                    if let onNewItem { Button("New item", action: onNewItem).buttonStyle(AppButtonStyle()).padding(AppLayout.padding) }
+                    AppEmptyState(
+                        "No items yet", message: "Create an item to start inventory at this location.", icon: "package",
+                        style: .large)
+                    if let onNewItem {
+                        Button("New item", action: onNewItem).buttonStyle(AppButtonStyle()).padding(AppLayout.padding)
+                    }
                 }
             } else {
                 ScrollViewReader { proxy in
@@ -99,9 +118,12 @@ struct InventoryContent<Photo: View>: View {
                         LazyVStack(alignment: .leading, spacing: AppLayout.mediumGap) {
                             if inventory.state.edit == nil {
                                 HStack {
-                                    Text("\(inventory.state.items.count) items").font(AppTypography.footnote).foregroundStyle(AppColors.secondaryText)
+                                    Text("\(inventory.state.items.count) items").font(AppTypography.footnote)
+                                        .foregroundStyle(AppColors.secondaryText)
                                     Spacer()
-                                    if let onNewItem { Button("New item", action: onNewItem).buttonStyle(AppButtonStyle()) }
+                                    if let onNewItem {
+                                        Button("New item", action: onNewItem).buttonStyle(AppButtonStyle())
+                                    }
                                 }.padding(.bottom, AppLayout.smallGap)
                             }
                             ForEach(inventory.state.items, id: \.documentId) { item in

@@ -6,14 +6,15 @@ import XCTest
 @MainActor final class ItemCreationTests: XCTestCase {
     func testDraftValidatesExactUSDAndWholeQuantityBeforeCreatingAnything() async throws {
         var writes: [SaleItemCreation] = []
-        let model = ItemCreationModel(locationId: "A", currentLocation: { "A" }, create: { payload, _ in writes.append(payload) })
+        let model = ItemCreationModel(
+            locationId: "A", currentLocation: { "A" }, create: { payload, _ in writes.append(payload) })
         model.draft.name = "  Free sample  "
         model.draft.price = "0"
         model.draft.quantity = "12"
         XCTAssertTrue(writes.isEmpty)
         XCTAssertEqual(model.draft.payload?.metadata.name, "Free sample")
         XCTAssertEqual(model.draft.payload?.initialQuantity, 12)
-        for invalid in ["", "-1", "1.234", "1e2", "NaN", "21474836.48", "999999999999999999999999"] {
+        for invalid in ["", ".", "-1", "1.234", "1.230", "1.2.3", "1e2", "NaN", "21474836.48", "999999999999999999999999"] {
             model.draft.price = invalid
             let saved = try await model.submit()
             XCTAssertFalse(saved, invalid)
@@ -27,6 +28,9 @@ import XCTest
         }
         XCTAssertEqual(ItemPriceInput.cents("21474836.47", decimalSeparator: "."), 2_147_483_647)
         XCTAssertEqual(ItemPriceInput.cents("1,25", decimalSeparator: ","), 125)
+        for (input, cents) in [("0.01", 1), ("0.10", 10), ("8.50", 850), (".50", 50), ("8.", 800)] {
+            XCTAssertEqual(ItemPriceInput.cents(input, decimalSeparator: "."), cents, input)
+        }
         model.cancel()
         XCTAssertTrue(writes.isEmpty)
         let canceled = try await model.submit()
@@ -36,7 +40,8 @@ import XCTest
     func testSubmissionUsesCapturedLocationAndOnlyWritesOnceWhileAwaiting() async throws {
         var location = "A"
         var writes: [SaleItemCreation] = []
-        let wrongLocationModel = ItemCreationModel(locationId: "A", currentLocation: { location }, create: { payload, _ in writes.append(payload) })
+        let wrongLocationModel = ItemCreationModel(
+            locationId: "A", currentLocation: { location }, create: { payload, _ in writes.append(payload) })
         wrongLocationModel.draft.name = "Coffee"
         wrongLocationModel.draft.price = "1.95"
         location = "B"
@@ -47,11 +52,13 @@ import XCTest
         let started = expectation(description: "Local item creation started")
         let gate = AsyncStream<Void>.makeStream()
         defer { gate.continuation.finish() }
-        let model = ItemCreationModel(locationId: "A", currentLocation: { location }, create: { payload, _ in
-            writes.append(payload)
-            started.fulfill()
-            for await _ in gate.stream { break }
-        })
+        let model = ItemCreationModel(
+            locationId: "A", currentLocation: { location },
+            create: { payload, _ in
+                writes.append(payload)
+                started.fulfill()
+                for await _ in gate.stream { break }
+            })
         model.draft.name = "Coffee"
         model.draft.price = "1.95"
         model.draft.quantity = "0"
@@ -84,7 +91,8 @@ import XCTest
                 model.draft.quantity = "12"
                 if withPhoto { model.draft.photo = try PhotoPreparation.prepare(PhotoTestImages.png(.red)) }
                 let id = model.draft.id
-                let query = "SELECT * FROM COLLECTION sale_items_v2 (image ATTACHMENT) WHERE _id.id = :id AND _id.locationId = :locationId"
+                let query =
+                    "SELECT * FROM COLLECTION sale_items_v2 (image ATTACHMENT) WHERE _id.id = :id AND _id.locationId = :locationId"
                 let args = ["id": id.id, "locationId": id.locationId]
                 let before = try await ditto.store.execute(query: query, arguments: args)
                 XCTAssertTrue(before.items.isEmpty)

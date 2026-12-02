@@ -35,6 +35,7 @@ struct PhotoCropModel {
 
     func imageOffset(in side: CGFloat) -> CGSize {
         let size = imageSize(in: side)
-        return CGSize(width: (0.5 - crop.centerX) * Double(size.width), height: (0.5 - crop.centerY) * Double(size.height))
+        return CGSize(
+            width: (0.5 - crop.centerX) * Double(size.width), height: (0.5 - crop.centerY) * Double(size.height))
     }
 }

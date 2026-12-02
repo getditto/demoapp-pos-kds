@@ -37,10 +37,16 @@ import XCTest
             let preview = try PhotoPreparation.preview(data)
             XCTAssertEqual(preview.width, orientation < 5 ? 120 : 80)
             XCTAssertEqual(preview.height, orientation < 5 ? 80 : 120)
-            for (index, point) in [(preview.width / 4, preview.height / 4), (preview.width * 3 / 4, preview.height / 4), (preview.width / 4, preview.height * 3 / 4), (preview.width * 3 / 4, preview.height * 3 / 4)].enumerated() {
+            for (index, point) in [
+                (preview.width / 4, preview.height / 4), (preview.width * 3 / 4, preview.height / 4),
+                (preview.width / 4, preview.height * 3 / 4), (preview.width * 3 / 4, preview.height * 3 / 4),
+            ].enumerated() {
                 let pixel = PhotoTestImages.rgb(preview, x: point.0, y: point.1)
                 for channel in 0..<3 {
-                    XCTAssertLessThan(abs(Int(pixel[channel]) - Int(PhotoTestImages.colors[expected[orientation - 1][index]][channel])), 25)
+                    XCTAssertLessThan(
+                        abs(
+                            Int(pixel[channel]) - Int(PhotoTestImages.colors[expected[orientation - 1][index]][channel])
+                        ), 25)
                 }
             }
             let prepared = try PhotoPreparation.prepare(data)

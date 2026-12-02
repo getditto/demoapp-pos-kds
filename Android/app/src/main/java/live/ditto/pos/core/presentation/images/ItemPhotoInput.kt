@@ -71,6 +71,12 @@ fun ItemPhotoInput(photo: PreparedPhoto?, onChange: (PreparedPhoto?) -> Unit) {
         }
     }
 
+    fun cameraUnavailable(file: File) {
+        file.delete()
+        cameraPath = null
+        error = "Camera is unavailable. Choose a photo or browse files instead."
+    }
+
     val library = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri -> if (uri != null) load(uri) }
     val files = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> if (uri != null) load(uri) }
     val camera = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { success ->
@@ -100,13 +106,9 @@ fun ItemPhotoInput(photo: PreparedPhoto?, onChange: (PreparedPhoto?) -> Unit) {
                             try {
                                 camera.launch(FileProvider.getUriForFile(context, "${context.packageName}.photos", file))
                             } catch (unavailable: ActivityNotFoundException) {
-                                file.delete()
-                                cameraPath = null
-                                error = "Camera is unavailable. Choose a photo or browse files instead."
+                                cameraUnavailable(file)
                             } catch (denied: SecurityException) {
-                                file.delete()
-                                cameraPath = null
-                                error = "Camera is unavailable. Choose a photo or browse files instead."
+                                cameraUnavailable(file)
                             }
                         })
                         DropdownMenuItem(text = { Text("Choose photo") }, leadingIcon = { AppIcon(R.drawable.phosphor_image) }, onClick = {

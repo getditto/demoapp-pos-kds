@@ -29,11 +29,19 @@ struct ItemPhotoInput: View {
                         if photo == nil { Text("No photo").font(AppTypography.footnote) }
                     }
                     Spacer(minLength: AppLayout.gap)
-                    Button { sourceMenu = true } label: { AppIcon(photo == nil ? "plus" : "pencil-simple", size: AppLayout.secondaryIconSize) }
-                        .buttonStyle(AppButtonStyle(.text)).accessibilityLabel(photo == nil ? "Add photo" : "Change photo")
+                    Button {
+                        sourceMenu = true
+                    } label: {
+                        AppIcon(photo == nil ? "plus" : "pencil-simple", size: AppLayout.secondaryIconSize)
+                    }
+                    .buttonStyle(AppButtonStyle(.text)).accessibilityLabel(photo == nil ? "Add photo" : "Change photo")
                     if photo != nil {
-                        Button { photo = nil } label: { AppIcon("trash", size: AppLayout.secondaryIconSize) }
-                            .buttonStyle(AppButtonStyle(.text)).accessibilityLabel("Remove photo")
+                        Button {
+                            photo = nil
+                        } label: {
+                            AppIcon("trash", size: AppLayout.secondaryIconSize)
+                        }
+                        .buttonStyle(AppButtonStyle(.text)).accessibilityLabel("Remove photo")
                     }
                 }
             }
@@ -41,8 +49,11 @@ struct ItemPhotoInput: View {
         }
         .confirmationDialog("Add photo", isPresented: $sourceMenu, titleVisibility: .visible) {
             Button("Take photo") {
-                if UIImagePickerController.isSourceTypeAvailable(.camera) { camera = true }
-                else { error = "Camera is unavailable. Choose a photo or browse files instead." }
+                if UIImagePickerController.isSourceTypeAvailable(.camera) {
+                    camera = true
+                } else {
+                    error = "Camera is unavailable. Choose a photo or browse files instead."
+                }
             }
             Button("Choose photo") { library = true }
             Button("Browse files") { files = true }
@@ -51,11 +62,13 @@ struct ItemPhotoInput: View {
         .task(id: selectedPhoto) {
             guard let selection = selectedPhoto else { return }
             do {
-                guard let data = try await selection.loadTransferable(type: Data.self) else { throw PhotoPreparation.Failure.unreadableImage }
+                guard let data = try await selection.loadTransferable(type: Data.self) else {
+                    throw PhotoPreparation.Failure.unreadableImage
+                }
                 guard !Task.isCancelled else { return }
                 try choose(data)
             } catch {
-                if !Task.isCancelled { self.error = "This photo could not be opened. Choose another image." }
+                if !Task.isCancelled { showPhotoOpenError() }
             }
             selectedPhoto = nil
         }
@@ -66,20 +79,35 @@ struct ItemPhotoInput: View {
                 defer { if access { url.stopAccessingSecurityScopedResource() } }
                 try choose(Data(contentsOf: url))
             } catch {
-                if (error as NSError).code != NSUserCancelledError { self.error = "This photo could not be opened. Choose another image." }
+                if (error as NSError).code != NSUserCancelledError { showPhotoOpenError() }
             }
         }
-        .sheet(isPresented: $camera, onDismiss: {
-            if let data = pendingCameraData {
-                pendingCameraData = nil
-                do { try choose(data) } catch { self.error = "This photo could not be opened. Choose another image." }
+        .sheet(
+            isPresented: $camera,
+            onDismiss: {
+                if let data = pendingCameraData {
+                    pendingCameraData = nil
+                    do { try choose(data) } catch { showPhotoOpenError() }
+                }
             }
-        }) {
-            CameraPhotoCapture { data in pendingCameraData = data; camera = false }
+        ) {
+            CameraPhotoCapture { data in
+                pendingCameraData = data
+                camera = false
+            }
         }
         .sheet(item: $candidate) { candidate in
-            PhotoCropView(candidate: candidate, onUse: { photo = $0; self.candidate = nil }, onCancel: { self.candidate = nil })
+            PhotoCropView(
+                candidate: candidate,
+                onUse: {
+                    photo = $0
+                    self.candidate = nil
+                }, onCancel: { self.candidate = nil })
         }
+    }
+
+    private func showPhotoOpenError() {
+        error = "This photo could not be opened. Choose another image."
     }
 
     private func choose(_ data: Data) throws {
@@ -104,7 +132,10 @@ private struct CameraPhotoCapture: UIViewControllerRepresentable {
         let onComplete: (Data?) -> Void
         init(onComplete: @escaping (Data?) -> Void) { self.onComplete = onComplete }
         func imagePickerControllerDidCancel(_ picker: UIImagePickerController) { onComplete(nil) }
-        func imagePickerController(_ picker: UIImagePickerController, didFinishPickingMediaWithInfo info: [UIImagePickerController.InfoKey: Any]) {
+        func imagePickerController(
+            _ picker: UIImagePickerController,
+            didFinishPickingMediaWithInfo info: [UIImagePickerController.InfoKey: Any]
+        ) {
             onComplete((info[.originalImage] as? UIImage)?.jpegData(compressionQuality: 1))
         }
     }
