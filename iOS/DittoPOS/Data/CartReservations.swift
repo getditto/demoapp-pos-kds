@@ -11,7 +11,7 @@ struct CartChange: Sendable {
 enum CartReservations {
     static func adding(_ item: SaleItem, to order: Order) -> CartChange? {
         guard !order.isPaid, item.documentId.locationId == order.documentId.locationId, item.quantity > 0 else { return nil }
-        let existing = order.cart.sorted { $0.value.createdAt < $1.value.createdAt }.first { $0.value.saleItemId == item.documentId.id }
+        let existing = order.cart.filter { $0.value.saleItemId == item.documentId.id }.min { $0.value.createdAt < $1.value.createdAt }
         let key = existing?.key ?? CartLineItem.newLineItemId()
         var line = existing?.value ?? CartLineItem(from: item, qty: 0)
         line.qty += 1

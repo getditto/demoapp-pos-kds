@@ -24,7 +24,7 @@ object CartCommands {
         val id = change.orderId
         val identity = mapOf("id" to id.id, "locationId" to id.locationId)
         return buildList {
-            for ((key, line) in change.updatedLines.toSortedMap()) {
+            for ((key, line) in change.updatedLines) {
                 val path = quoteDqlIdentifier(key)
                 add(
                     Statement(
@@ -58,7 +58,7 @@ object CartCommands {
                 }
             }
             if (change.removedLines.isNotEmpty()) {
-                val paths = change.removedLines.sorted().joinToString(", ") { "cart.${quoteDqlIdentifier(it)}" }
+                val paths = change.removedLines.joinToString(", ") { "cart.${quoteDqlIdentifier(it)}" }
                 add(
                     Statement(
                         """
@@ -69,7 +69,7 @@ object CartCommands {
                     )
                 )
             }
-            for ((itemId, delta) in change.stockDeltas.entries.sortedBy { it.key.id }) {
+            for ((itemId, delta) in change.stockDeltas) {
                 if (delta == 0L) continue
                 add(
                     Statement(

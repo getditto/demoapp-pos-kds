@@ -16,7 +16,7 @@ data class CartChange(
 object CartReservations {
     fun adding(item: SaleItem, order: Order): CartChange? {
         if (order.isPaid || item.documentId.locationId != order.documentId.locationId || item.quantity <= 0) return null
-        val existing = order.cart.entries.sortedBy { it.value.createdAt }.firstOrNull { it.value.saleItemId == item.documentId.id }
+        val existing = order.cart.entries.filter { it.value.saleItemId == item.documentId.id }.minByOrNull { it.value.createdAt }
         val key = existing?.key ?: CartLineItem.newLineItemId()
         val line = existing?.value ?: CartLineItem.from(item).copy(qty = 0)
         return CartChange(order.documentId, updatedLines = mapOf(key to line.copy(qty = line.qty + 1)), stockDeltas = mapOf(item.documentId to -1L), status = OrderStatus.IN_PROCESS)

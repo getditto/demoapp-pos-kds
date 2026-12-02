@@ -23,7 +23,7 @@ enum CartCommands {
         let id = change.orderId
         let identity: [String: any Sendable] = ["id": id.id, "locationId": id.locationId]
         var result: [Statement] = []
-        for (key, line) in change.updatedLines.sorted(by: { $0.key < $1.key }) {
+        for (key, line) in change.updatedLines {
             let path = quoteDQLIdentifier(key)
             result.append(Statement(query: """
                 UPDATE \(Order.collectionName)
@@ -47,13 +47,13 @@ enum CartCommands {
             }
         }
         if !change.removedLines.isEmpty {
-            let paths = change.removedLines.sorted().map { "cart.\(quoteDQLIdentifier($0))" }.joined(separator: ", ")
+            let paths = change.removedLines.map { "cart.\(quoteDQLIdentifier($0))" }.joined(separator: ", ")
             result.append(Statement(query: """
                 UPDATE \(Order.collectionName) UNSET \(paths)
                 WHERE _id.id = :id AND _id.locationId = :locationId
                 """, arguments: identity))
         }
-        for (itemId, delta) in change.stockDeltas.sorted(by: { $0.key.id < $1.key.id }) where delta != 0 {
+        for (itemId, delta) in change.stockDeltas where delta != 0 {
             result.append(Statement(query: """
                 UPDATE \(SaleItem.collectionName) APPLY quantity INCREMENT BY :delta
                 WHERE _id.id = :id AND _id.locationId = :locationId
