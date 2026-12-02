@@ -73,6 +73,7 @@ struct PhotoCropView: View {
                     .buttonStyle(AppButtonStyle(.secondary)).disabled(isPreparing)
             }.padding(AppLayout.padding)
         }
+        .interactiveDismissDisabled(isPreparing)
     }
 
     private func zoomButton(_ icon: String, enabled: Bool, factor: Double) -> some View {
