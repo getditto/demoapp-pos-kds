@@ -49,7 +49,6 @@ struct POSOrderLineViewModel {
     var canEdit = false
     var name: String { line.name }
     var unitPrice: String { "\(line.price.description) each" }
-    var quantity: String { "Quantity: \(line.qty)" }
     var total: String { Price(cents: line.price.amount * line.qty).description }
 }
 

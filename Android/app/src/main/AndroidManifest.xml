@@ -2,6 +2,12 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
+    <!-- Android 12/12L require coarse alongside Ditto's fine-location permission. -->
+    <uses-permission
+        android:name="android.permission.ACCESS_COARSE_LOCATION"
+        android:maxSdkVersion="32"
+        tools:replace="android:maxSdkVersion" />
+
     <application
         android:name=".DittoPOSApplication"
         android:allowBackup="true"
