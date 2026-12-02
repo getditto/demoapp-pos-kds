@@ -31,6 +31,18 @@ App Store builds:
 [iOS](https://apps.apple.com/us/app/ditto-pos/id6449074700) ·
 [Google Play](https://play.google.com/store/apps/details?id=live.ditto.pos)
 
+## Point of sale
+
+Phones show the menu at full width and keep **View cart** visible while scrolling.
+Open the cart to see recorded quantities and totals, then use Back to return to
+the menu. Tablets keep the menu and cart side by side, with independent scrolling.
+
+| iOS | Android |
+| --- | --- |
+| <img src="docs/screenshots/pos/ios-phone.png" width="240" alt="iOS menu with pinned cart access" /> | <img src="docs/screenshots/pos/android-phone.png" width="240" alt="Android menu with pinned cart access" /> |
+| <img src="docs/screenshots/pos/ios-cart.png" width="240" alt="iOS phone cart" /> | <img src="docs/screenshots/pos/android-cart.png" width="240" alt="Android phone cart" /> |
+| <img src="docs/screenshots/pos/ios-tablet.png" width="480" alt="iPad menu and cart" /> | <img src="docs/screenshots/pos/android-tablet.png" width="480" alt="Android tablet menu and cart" /> |
+
 ## Settings
 
 Settings contains the location picker, a device-local System/Light/Dark appearance
@@ -126,13 +138,6 @@ Bundled food PNGs are initialization inputs only. The seeder imports them as Dit
 attachments; every app view loads the optional attachment and uses a generic
 placeholder while a file is unavailable. Cart lines retain their own optional
 photo reference so catalog edits and deletions cannot change the recorded image.
-
-Native POS previews with attachment-backed menu and recorded cart photos:
-
-| iOS | Android |
-| --- | --- |
-| <img src="docs/screenshots/pos/ios-tablet.png" alt="iOS POS with attachment photos" width="500"> | <img src="docs/screenshots/pos/android-tablet.png" alt="Android POS with attachment photos" width="500"> |
-
 
 ## App features
 
