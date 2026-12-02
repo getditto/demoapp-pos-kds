@@ -74,6 +74,10 @@ class ItemEditStoreTest {
             assertNotEquals(original.image, replaced.image)
             val absolute = ItemEditModel(replaced, { "A" }, catalog::edit, catalog::delete)
             absolute.update { it.copy(quantity = "0", quantityWasEdited = true, photo = it.photo.remove()) }
+            catalog.increment(5, id)
+            assertEquals("0", absolute.state.value.draft.quantity)
+            assertTrue(absolute.canSave)
+            assertTrue(ditto.store.observers.isEmpty())
             assertTrue(absolute.submit())
             val withoutPhoto = item(id)
             assertEquals(0L, withoutPhoto.quantity)

@@ -14,21 +14,34 @@ class ItemEditModel(
 ) {
     val id = item.documentId
     val originalName = item.name
-    private val mutableState = MutableStateFlow(ItemFormState(ItemFormDraft(item), kind = ItemFormKind.EDIT))
+    private val originalDraft = ItemFormDraft(item)
+    private val mutableState = MutableStateFlow(ItemFormState(originalDraft, kind = ItemFormKind.EDIT))
     val state = mutableState.asStateFlow()
 
+    val canSave: Boolean get() {
+        val current = state.value
+        val draft = current.draft
+        return !current.isSubmitting &&
+            !current.isFinished &&
+            draft.id == id &&
+            currentLocation() == id.locationId &&
+            draft.hasChanges(originalDraft) &&
+            draft.metadata != null &&
+            (!draft.quantityWasEdited || draft.quantityError == null)
+    }
+
     fun update(transform: (ItemFormDraft) -> ItemFormDraft) {
-        if (!state.value.isSubmitting && !state.value.isFinished) mutableState.value = state.value.copy(draft = transform(state.value.draft))
+        if (state.value.isSubmitting || state.value.isFinished) return
+        val draft = transform(state.value.draft)
+        mutableState.value = state.value.copy(draft = draft, showValidation = draft.hasChanges(originalDraft))
     }
     fun cancel() {
         if (!state.value.isSubmitting) mutableState.value = state.value.copy(isFinished = true)
     }
 
     suspend fun submit(): Boolean {
-        val current = state.value
-        if (current.isSubmitting || current.isFinished || current.draft.id != id || currentLocation() != id.locationId) return false
-        mutableState.value = current.copy(attemptedSave = true)
-        val draft = current.draft
+        if (!canSave) return false
+        val draft = state.value.draft
         val metadata = draft.metadata ?: return false
         val quantity = if (draft.quantityWasEdited) QuantityEdit(id, draft.quantity).value else null
         if (draft.quantityWasEdited && quantity == null) return false

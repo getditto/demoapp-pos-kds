@@ -21,13 +21,13 @@ import live.ditto.ui.AppTextInput
 
 enum class ItemFormKind { CREATE, EDIT }
 
-data class ItemFormPresentation(val draft: ItemFormDraft, val kind: ItemFormKind, val attemptedSave: Boolean, val isSubmitting: Boolean) {
+data class ItemFormPresentation(val draft: ItemFormDraft, val kind: ItemFormKind, val showValidation: Boolean, val isSubmitting: Boolean) {
     val title: String get() = if (kind == ItemFormKind.CREATE) "New item" else "Edit item"
     val quantityLabel: String get() = if (kind == ItemFormKind.CREATE) "Initial quantity" else "Quantity"
     val action: String get() = if (kind == ItemFormKind.CREATE) "CREATE ITEM" else "SAVE CHANGES"
-    val nameError: String? get() = if (attemptedSave) draft.nameError else null
-    val priceError: String? get() = if (attemptedSave) draft.priceError else null
-    val quantityError: String? get() = if (attemptedSave && (kind == ItemFormKind.CREATE || draft.quantityWasEdited)) draft.quantityError else null
+    val nameError: String? get() = if (showValidation) draft.nameError else null
+    val priceError: String? get() = if (showValidation) draft.priceError else null
+    val quantityError: String? get() = if (showValidation && (kind == ItemFormKind.CREATE || draft.quantityWasEdited)) draft.quantityError else null
 }
 
 @Composable
@@ -42,7 +42,7 @@ fun ItemFormFields(presentation: ItemFormPresentation, onChange: (ItemFormDraft)
             AppTextInput(draft.price, { onChange(draft.copy(price = it)) }, Modifier.semantics { contentDescription = "Price (USD)" }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Next), enabled = !presentation.isSubmitting)
         }
         AppField(presentation.quantityLabel, error = presentation.quantityError) {
-            AppTextInput(draft.quantity, { onChange(draft.copy(quantity = it, quantityWasEdited = true)) }, Modifier.semantics { contentDescription = presentation.quantityLabel }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done), onDone = { focus.clearFocus() }, enabled = !presentation.isSubmitting)
+            AppTextInput(draft.quantity, { onChange(draft.withQuantityInput(it)) }, Modifier.semantics { contentDescription = presentation.quantityLabel }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done), onDone = { focus.clearFocus() }, enabled = !presentation.isSubmitting)
         }
         ItemPhotoInput(draft.photo, photoStore, draft.id) { onChange(draft.copy(photo = it)) }
     }

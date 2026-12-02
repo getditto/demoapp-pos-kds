@@ -18,7 +18,7 @@ struct ItemEditView: View {
                 }
                 Button { Task { if try await model.submit() { onFinish() } } } label: {
                     Text(model.presentation.action).frame(maxWidth: .infinity)
-                }.buttonStyle(AppButtonStyle())
+                }.buttonStyle(AppButtonStyle()).disabled(!model.canSave)
             }
             Button("Delete item", role: .destructive) { confirmsDelete = true }
                 .buttonStyle(AppButtonStyle(.text)).frame(maxWidth: .infinity)

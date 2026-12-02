@@ -18,6 +18,15 @@ struct ItemFormDraft {
         photo = ItemPhotoDraft(original: item.image)
     }
 
+    func hasChanges(from original: ItemFormDraft) -> Bool {
+        metadata != original.metadata || quantityWasEdited || photo.selected != nil || (photo.isRemoved && original.photo.original != nil)
+    }
+
+    mutating func updateQuantity(_ text: String) {
+        guard QuantityEdit(id: id, text: quantity).acceptsInput(text) else { return }
+        quantity = text
+    }
+
     var metadata: SaleItemMetadata? {
         guard nameError == nil, let cents = ItemPriceInput.cents(price) else { return nil }
         return SaleItemMetadata(documentId: id, name: name.trimmingCharacters(in: .whitespacesAndNewlines), price: Price(cents: cents))

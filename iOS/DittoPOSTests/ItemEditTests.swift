@@ -6,6 +6,67 @@ import XCTest
         SaleItem(documentId: id, name: "Coffee", price: Price(cents: 195), quantity: quantity, image: image)
     }
 
+    func testSaveRequiresValidChangesAndDisablesAgainWhenMetadataIsReverted() async throws {
+        var writes: [SaleItemEdit] = []
+        let model = ItemEditModel(item: item(quantity: -2), currentLocation: { "A" }, save: { writes.append($0) }, delete: { _ in })
+        XCTAssertFalse(model.canSave)
+        let unchanged = try await model.submit()
+        XCTAssertFalse(unchanged)
+        model.draft.name = " "
+        XCTAssertFalse(model.canSave)
+        XCTAssertNotNil(model.presentation.nameError)
+        model.draft.name = "Renamed"
+        XCTAssertTrue(model.canSave)
+        XCTAssertNil(model.presentation.quantityError)
+        model.draft.price = "-1"
+        XCTAssertFalse(model.canSave)
+        XCTAssertNotNil(model.presentation.priceError)
+        model.draft.price = "0"
+        XCTAssertTrue(model.canSave)
+        model.draft.name = "Coffee"
+        model.draft.price = ItemPriceInput.text(Price(cents: 195))
+        XCTAssertFalse(model.canSave)
+        let reverted = try await model.submit()
+        XCTAssertFalse(reverted)
+        XCTAssertTrue(writes.isEmpty)
+    }
+
+    func testQuantityInputRejectsSignsAndFractionsWhileAllowingReceivedNegativeStockToBeErased() async throws {
+        var creation = ItemFormDraft(id: id)
+        for text in ["-5", "+5", "1.5", " 2", "1e3", "\u{FF15}"] {
+            creation.updateQuantity(text)
+            XCTAssertEqual(creation.quantity, "0", text)
+            XCTAssertFalse(creation.quantityWasEdited)
+        }
+        var writes: [SaleItemEdit] = []
+        let model = ItemEditModel(item: item(quantity: -123), currentLocation: { "A" }, save: { writes.append($0) }, delete: { _ in })
+        model.draft.updateQuantity("-124")
+        XCTAssertEqual(model.draft.quantity, "-123")
+        XCTAssertFalse(model.canSave)
+        for text in ["-13", "-", "", "9223372036854775808"] {
+            model.draft.updateQuantity(text)
+            XCTAssertEqual(model.draft.quantity, text)
+            XCTAssertFalse(model.canSave)
+            XCTAssertNotNil(model.presentation.quantityError)
+        }
+        model.draft.updateQuantity("0")
+        XCTAssertTrue(model.canSave)
+        let saved = try await model.submit()
+        XCTAssertTrue(saved)
+        XCTAssertEqual(writes.first?.quantity, 0)
+        XCTAssertFalse(model.canSave)
+    }
+
+    func testRetypingTheOpeningQuantityIsAnIntentionalRestart() async throws {
+        var writes: [SaleItemEdit] = []
+        let model = ItemEditModel(item: item(), currentLocation: { "A" }, save: { writes.append($0) }, delete: { _ in })
+        model.draft.updateQuantity("2")
+        XCTAssertTrue(model.canSave)
+        let saved = try await model.submit()
+        XCTAssertTrue(saved)
+        XCTAssertEqual(writes.first?.quantity, 2)
+    }
+
     func testMetadataOnlySaveOmitsUntouchedPositiveAndNegativeQuantities() async throws {
         for quantity in [Int64(2), -2] {
             var writes: [SaleItemEdit] = []
@@ -93,6 +154,14 @@ import XCTest
         let savedRemoval = try await removal.submit()
         XCTAssertTrue(savedRemoval)
         guard case .remove = writes[1].photo else { return XCTFail("Remove intent was lost") }
+        let withoutPhoto = ItemEditModel(item: item(), currentLocation: { "A" }, save: { writes.append($0) }, delete: { _ in })
+        withoutPhoto.draft.photo.select(prepared)
+        XCTAssertTrue(withoutPhoto.canSave)
+        withoutPhoto.draft.photo.remove()
+        XCTAssertFalse(withoutPhoto.canSave)
+        let savedNoChange = try await withoutPhoto.submit()
+        XCTAssertFalse(savedNoChange)
+        XCTAssertEqual(writes.count, 2)
     }
 
     func testSaveAndDeleteShareOneGuardAndFailureRetainsTheDraft() async throws {
@@ -116,6 +185,7 @@ import XCTest
         fail = false
         let saving = Task { try await model.submit() }
         await fulfillment(of: [started], timeout: 5)
+        XCTAssertFalse(model.canSave)
         let duplicate = Task { try await model.submit() }
         let deleting = Task { try await model.deleteItem() }
         await Task.yield()

@@ -36,7 +36,7 @@ fun ItemEditScreen(model: ItemEditModel, photoStore: DittoStore, onFinish: () ->
             AppButton(state.presentation.action, {
                 focus.clearFocus()
                 scope.launch { if (model.submit()) onFinish() }
-            }, Modifier.weight(1f), enabled = !state.isSubmitting)
+            }, Modifier.weight(1f), enabled = model.canSave)
         }
         AppTextButton("DELETE ITEM", { confirmsDelete = true }, enabled = !state.isSubmitting, destructive = true)
     }

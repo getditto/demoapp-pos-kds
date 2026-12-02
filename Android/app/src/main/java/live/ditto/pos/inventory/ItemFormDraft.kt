@@ -18,6 +18,12 @@ data class ItemFormDraft(
 ) {
     constructor(item: SaleItem) : this(item.documentId, item.name, ItemPriceInput.text(item.price), item.quantity.toString(), ItemPhotoDraft(original = item.image))
 
+    fun hasChanges(original: ItemFormDraft): Boolean =
+        metadata != original.metadata || quantityWasEdited || photo.selected != null || (photo.isRemoved && original.photo.original != null)
+
+    fun withQuantityInput(text: String): ItemFormDraft =
+        if (QuantityEdit(id, quantity).acceptsInput(text)) copy(quantity = text, quantityWasEdited = true) else this
+
     val metadata: SaleItemMetadata? get() {
         if (nameError != null) return null
         return ItemPriceInput.cents(price)?.let { SaleItemMetadata(id, name.trim(), Price(it)) }
@@ -48,6 +54,6 @@ object ItemPriceInput {
     }
 }
 
-data class ItemFormState(val draft: ItemFormDraft, val kind: ItemFormKind = ItemFormKind.CREATE, val attemptedSave: Boolean = false, val isSubmitting: Boolean = false, val isFinished: Boolean = false) {
-    val presentation: ItemFormPresentation get() = ItemFormPresentation(draft, kind, attemptedSave, isSubmitting)
+data class ItemFormState(val draft: ItemFormDraft, val kind: ItemFormKind = ItemFormKind.CREATE, val showValidation: Boolean = false, val isSubmitting: Boolean = false, val isFinished: Boolean = false) {
+    val presentation: ItemFormPresentation get() = ItemFormPresentation(draft, kind, showValidation, isSubmitting)
 }

@@ -29,6 +29,65 @@ class ItemEditTest {
     private fun item(quantity: Long = 2, image: PhotoReference? = null) = SaleItem(id, "Coffee", Price(195), quantity, image)
 
     @Test
+    fun saveRequiresValidChangesAndDisablesAgainWhenMetadataIsReverted() = runBlocking {
+        val writes = mutableListOf<SaleItemEdit>()
+        val model = ItemEditModel(item(-2), { "A" }, { writes += it }, {})
+        assertFalse(model.canSave)
+        assertFalse(model.submit())
+        model.update { it.copy(name = " ") }
+        assertFalse(model.canSave)
+        assertNotNull(model.state.value.presentation.nameError)
+        model.update { it.copy(name = "Renamed") }
+        assertTrue(model.canSave)
+        assertNull(model.state.value.presentation.quantityError)
+        model.update { it.copy(price = "-1") }
+        assertFalse(model.canSave)
+        assertNotNull(model.state.value.presentation.priceError)
+        model.update { it.copy(price = "0") }
+        assertTrue(model.canSave)
+        model.update { it.copy(name = "Coffee", price = ItemPriceInput.text(Price(195))) }
+        assertFalse(model.canSave)
+        assertFalse(model.submit())
+        assertTrue(writes.isEmpty())
+    }
+
+    @Test
+    fun quantityInputRejectsSignsAndFractionsWhileAllowingReceivedNegativeStockToBeErased() = runBlocking {
+        var creation = ItemFormDraft(id)
+        for (text in listOf("-5", "+5", "1.5", " 2", "1e3", "\uFF15")) {
+            creation = creation.withQuantityInput(text)
+            assertEquals(text, "0", creation.quantity)
+            assertFalse(creation.quantityWasEdited)
+        }
+        val writes = mutableListOf<SaleItemEdit>()
+        val model = ItemEditModel(item(-123), { "A" }, { writes += it }, {})
+        model.update { it.withQuantityInput("-124") }
+        assertEquals("-123", model.state.value.draft.quantity)
+        assertFalse(model.canSave)
+        for (text in listOf("-13", "-", "", "9223372036854775808")) {
+            model.update { it.withQuantityInput(text) }
+            assertEquals(text, model.state.value.draft.quantity)
+            assertFalse(model.canSave)
+            assertNotNull(model.state.value.presentation.quantityError)
+        }
+        model.update { it.withQuantityInput("0") }
+        assertTrue(model.canSave)
+        assertTrue(model.submit())
+        assertEquals(0L, writes.single().quantity)
+        assertFalse(model.canSave)
+    }
+
+    @Test
+    fun retypingTheOpeningQuantityIsAnIntentionalRestart() = runBlocking {
+        val writes = mutableListOf<SaleItemEdit>()
+        val model = ItemEditModel(item(), { "A" }, { writes += it }, {})
+        model.update { it.withQuantityInput("2") }
+        assertTrue(model.canSave)
+        assertTrue(model.submit())
+        assertEquals(2L, writes.single().quantity)
+    }
+
+    @Test
     fun metadataOnlySaveOmitsUntouchedPositiveAndNegativeQuantities() = runBlocking {
         for (quantity in listOf(2L, -2L)) {
             val writes = mutableListOf<SaleItemEdit>()
@@ -101,6 +160,13 @@ class ItemEditTest {
         assertFalse(removal.state.value.draft.photo.hasPhoto)
         assertTrue(removal.submit())
         assertEquals(PhotoEdit.Remove, writes[1].photo)
+        val withoutPhoto = ItemEditModel(item(), { "A" }, { writes += it }, {})
+        withoutPhoto.update { it.copy(photo = it.photo.select(prepared)) }
+        assertTrue(withoutPhoto.canSave)
+        withoutPhoto.update { it.copy(photo = it.photo.remove()) }
+        assertFalse(withoutPhoto.canSave)
+        assertFalse(withoutPhoto.submit())
+        assertEquals(2, writes.size)
     }
 
     @Test
@@ -129,6 +195,7 @@ class ItemEditTest {
             failWrite = false
             val saving = scope.async { model.submit() }
             withTimeout(5000) { started.await() }
+            assertFalse(model.canSave)
             val duplicate = scope.async { model.submit() }
             val deleting = scope.async { model.deleteItem() }
             model.cancel()

@@ -39,6 +39,10 @@ import XCTest
             let absolute = ItemEditModel(item: replaced, currentLocation: { "A" }, save: catalog.edit, delete: catalog.delete)
             absolute.draft.quantity = "0"
             absolute.draft.photo.remove()
+            try await catalog.increment(5, id: id)
+            XCTAssertEqual(absolute.draft.quantity, "0")
+            XCTAssertTrue(absolute.canSave)
+            XCTAssertTrue(ditto.store.observers.isEmpty)
             let savedQuantity = try await absolute.submit()
             XCTAssertTrue(savedQuantity)
             let withoutPhoto = try await item(id, ditto)
