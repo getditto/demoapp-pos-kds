@@ -17,7 +17,7 @@ struct SaleItemView: View {
     var body: some View {
         Button(action: onAdd) {
             VStack(alignment: .leading, spacing: 0) {
-                ProductPhotoView(reference: item.image, owner: item.documentId, store: store, cornerRadius: 0)
+                ProductPhotoView(reference: item.image, owner: item.documentId, store: store, contentMode: .fill, cornerRadius: 0)
                     .frame(height: POSGridViewModel.imageHeight)
                     .clipped()
                 VStack(alignment: .leading, spacing: AppLayout.smallGap) {

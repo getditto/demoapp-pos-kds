@@ -20,6 +20,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -47,7 +48,7 @@ fun SaleItem(saleItemUiModel: SaleItemUiModel, onClick: () -> Unit, modifier: Mo
     ) {
         Box(Modifier.fillMaxWidth().height(PosLayout.imageHeight).testTag("product-photo-${saleItemUiModel.id}")) {
             if (photoStore != null) {
-                ProductPhoto(saleItemUiModel.image, DocumentID(saleItemUiModel.id, saleItemUiModel.locationId), photoStore, Modifier.fillMaxSize(), cornerRadius = 0.dp)
+                ProductPhoto(saleItemUiModel.image, DocumentID(saleItemUiModel.id, saleItemUiModel.locationId), photoStore, Modifier.fillMaxSize(), contentScale = ContentScale.Crop, cornerRadius = 0.dp)
             } else {
                 AppPhoto(null, Modifier.fillMaxSize())
             }
