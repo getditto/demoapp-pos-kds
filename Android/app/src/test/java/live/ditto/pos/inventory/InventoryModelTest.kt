@@ -41,7 +41,7 @@ class InventoryModelTest {
         try {
             model.setLocation("A")
             model.setVisible(true)
-            for (text in listOf("", "-1", "1.5", " 2", "+2", "1e3", "9223372036854775808")) {
+            for (text in listOf("", "9223372036854775808")) {
                 model.beginEditing(id)
                 model.updateText(text)
                 assertNotNull(text, model.state.value.edit?.error)
@@ -49,6 +49,11 @@ class InventoryModelTest {
                 assertEquals(text, model.state.value.edit?.text)
             }
             assertTrue(commands.isEmpty())
+            model.beginEditing(id)
+            for (text in listOf("-1", "1.5", " 2", "+2", "1e3")) {
+                model.updateText(text)
+                assertEquals(text, "2", model.state.value.edit?.text)
+            }
             model.updateText("12")
             model.cancelEditing()
             model.submit()
@@ -96,6 +101,14 @@ class InventoryModelTest {
             assertTrue(observedRow.invalid)
             assertFalse(observedRow.canDecrement)
             assertTrue(observedRow.canIncrement)
+            model.beginEditing(id)
+            assertEquals("-2", model.state.value.edit?.text)
+            model.updateText("-")
+            model.updateText("")
+            assertEquals("", model.state.value.edit?.text)
+            model.updateText("-5")
+            assertEquals("", model.state.value.edit?.text)
+            model.cancelEditing()
             model.step(-1, id)
             model.step(1, id)
             model.step(1, id.copy(locationId = "B"))

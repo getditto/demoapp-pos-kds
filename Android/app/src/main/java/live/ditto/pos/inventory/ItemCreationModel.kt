@@ -17,6 +17,12 @@ data class NewItemDraft(
     val quantity: String = "0",
     val photo: PreparedPhoto? = null
 ) {
+    fun withPriceInput(text: String): NewItemDraft =
+        if (ItemPriceInput.acceptsInput(text)) copy(price = text) else this
+
+    fun withQuantityInput(text: String): NewItemDraft =
+        if (QuantityEdit(id, quantity).acceptsInput(text)) copy(quantity = text) else this
+
     val nameError: String? get() = if (name.trim().isEmpty()) "Enter an item name." else null
     val priceError: String? get() = if (ItemPriceInput.cents(price) == null) "Enter a USD price of 0 or more, with up to two decimal places." else null
     val quantityError: String? get() = QuantityEdit(id, quantity).error
@@ -30,15 +36,15 @@ data class NewItemDraft(
 
 object ItemPriceInput {
     private val decimalInput = Regex("[0-9]*(\\.[0-9]{0,2})?")
-    private val centsPerDollar = 100.toBigDecimal()
     private val maximumCents = Int.MAX_VALUE.toBigDecimal()
 
+    fun acceptsInput(text: String, decimalSeparator: Char = DecimalFormatSymbols.getInstance().decimalSeparator): Boolean =
+        decimalInput.matches(text.replace(decimalSeparator, '.'))
+
     fun cents(text: String, decimalSeparator: Char = DecimalFormatSymbols.getInstance().decimalSeparator): Int? {
-        val normalized = text.trim().replace(decimalSeparator, '.')
-        if (!decimalInput.matches(normalized)) return null
-        val dollars = normalized.toBigDecimalOrNull() ?: return null
-        val cents = dollars * centsPerDollar
-        return cents.takeIf { it <= maximumCents }?.toInt()
+        val dollars = text.replace(decimalSeparator, '.').toBigDecimalOrNull() ?: return null
+        val cents = dollars * 100.toBigDecimal()
+        return cents.takeIf { it.signum() >= 0 && it <= maximumCents }?.toInt()
     }
 }
 

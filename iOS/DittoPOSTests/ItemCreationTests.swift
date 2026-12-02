@@ -14,18 +14,30 @@ import XCTest
         XCTAssertTrue(writes.isEmpty)
         XCTAssertEqual(model.draft.payload?.metadata.name, "Free sample")
         XCTAssertEqual(model.draft.payload?.initialQuantity, 12)
-        for invalid in ["", ".", "-1", "1.234", "1.230", "1.2.3", "1e2", "NaN", "21474836.48", "999999999999999999999999"] {
-            model.draft.price = invalid
+        model.draft.updatePrice("8.50")
+        for invalid in ["-1", "+2", "1.234", "1.230", "1.2.3", "1e2", "NaN", " 2", "8.50\n"] {
+            model.draft.updatePrice(invalid)
+            XCTAssertEqual(model.draft.price, "8.50", invalid)
+            XCTAssertEqual(model.draft.payload?.metadata.price.amount, 850, invalid)
+        }
+        for incomplete in ["", ".", "21474836.48", "999999999999999999999999"] {
+            model.draft.updatePrice(incomplete)
             let saved = try await model.submit()
-            XCTAssertFalse(saved, invalid)
-            XCTAssertNotNil(model.draft.priceError, invalid)
+            XCTAssertFalse(saved, incomplete)
+            XCTAssertNotNil(model.draft.priceError, incomplete)
         }
-        model.draft.price = "0.50"
-        for invalid in ["", "-1", "1.5", "9223372036854775808"] {
-            model.draft.quantity = invalid
-            XCTAssertNil(model.draft.payload, invalid)
-            XCTAssertNotNil(model.draft.quantityError, invalid)
+        model.draft.updatePrice("0.50")
+        for invalid in ["-1", "1.5", "+2", "1e3", " 2"] {
+            model.draft.updateQuantity(invalid)
+            XCTAssertEqual(model.draft.quantity, "12", invalid)
         }
+        for incomplete in ["", "9223372036854775808"] {
+            model.draft.updateQuantity(incomplete)
+            XCTAssertNil(model.draft.payload, incomplete)
+            XCTAssertNotNil(model.draft.quantityError, incomplete)
+        }
+        XCTAssertTrue(ItemPriceInput.acceptsInput("1,25", decimalSeparator: ","))
+        XCTAssertFalse(ItemPriceInput.acceptsInput("1,234", decimalSeparator: ","))
         XCTAssertEqual(ItemPriceInput.cents("21474836.47", decimalSeparator: "."), 2_147_483_647)
         XCTAssertEqual(ItemPriceInput.cents("1,25", decimalSeparator: ","), 125)
         for (input, cents) in [("0.01", 1), ("0.10", 10), ("8.50", 850), (".50", 50), ("8.", 800)] {
@@ -35,6 +47,38 @@ import XCTest
         XCTAssertTrue(writes.isEmpty)
         let canceled = try await model.submit()
         XCTAssertFalse(canceled)
+    }
+
+    func testNativeNumericFieldsRejectInvalidReplacementsWithoutWriting() async throws {
+        var writes: [SaleItemCreation] = []
+        let model = ItemCreationModel(locationId: "A", currentLocation: { "A" }) { payload, _ in writes.append(payload)
+        }
+        model.draft.name = "Coffee"
+        model.draft.updatePrice("8.50")
+        model.draft.updateQuantity("12")
+        try await ItemFormTestHost.withFields(in: ItemCreationView(model: model, onFinish: {})) { fields in
+            fields.name.becomeFirstResponder()
+            _ = fields.name.delegate?.textFieldShouldReturn?(fields.name)
+            fields.name.sendActions(for: .editingDidEndOnExit)
+            try await Task.sleep(for: .milliseconds(50))
+            XCTAssertTrue(fields.price.isFirstResponder, "Next should focus the price input")
+            for invalid in ["-2.50", "2.500", "2.5.0", "letters"] {
+                try await ItemFormTestHost.replace(fields.price, with: invalid)
+                XCTAssertEqual(fields.price.text, "8.50", invalid)
+                XCTAssertEqual(model.draft.price, "8.50", invalid)
+            }
+            for invalid in ["-1", "1.5", "letters"] {
+                try await ItemFormTestHost.replace(fields.quantity, with: invalid)
+                XCTAssertEqual(fields.quantity.text, "12", invalid)
+                XCTAssertEqual(model.draft.quantity, "12", invalid)
+            }
+            try await ItemFormTestHost.replace(fields.quantity, with: "")
+            XCTAssertEqual(fields.quantity.text, "")
+            try await ItemFormTestHost.replace(fields.quantity, with: "7")
+            XCTAssertEqual(fields.quantity.text, "7")
+            XCTAssertEqual(model.draft.quantity, "7")
+            XCTAssertTrue(writes.isEmpty)
+        }
     }
 
     func testSubmissionUsesCapturedLocationAndOnlyWritesOnceWhileAwaiting() async throws {

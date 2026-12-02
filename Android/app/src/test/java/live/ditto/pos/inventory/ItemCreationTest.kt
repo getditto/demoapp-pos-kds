@@ -23,17 +23,29 @@ class ItemCreationTest {
         assertTrue(writes.isEmpty())
         assertEquals("Free sample", model.state.value.draft.payload?.metadata?.name)
         assertEquals(12L, model.state.value.draft.payload?.initialQuantity)
-        for (invalid in listOf("", ".", "-1", "1.234", "1.230", "1.2.3", "1e2", "NaN", "21474836.48", "999999999999999999999999")) {
-            model.update { it.copy(price = invalid) }
-            assertFalse(invalid, model.submit())
-            assertNotNull(invalid, model.state.value.draft.priceError)
+        model.update { it.withPriceInput("8.50") }
+        for (invalid in listOf("-1", "+2", "1.234", "1.230", "1.2.3", "1e2", "NaN", " 2", "8.50\n")) {
+            model.update { it.withPriceInput(invalid) }
+            assertEquals(invalid, "8.50", model.state.value.draft.price)
+            assertEquals(invalid, 850, model.state.value.draft.payload?.metadata?.price?.amount)
         }
-        model.update { it.copy(price = "0.50") }
-        for (invalid in listOf("", "-1", "1.5", "9223372036854775808")) {
-            model.update { it.copy(quantity = invalid) }
-            assertNull(invalid, model.state.value.draft.payload)
-            assertNotNull(invalid, model.state.value.draft.quantityError)
+        for (incomplete in listOf("", ".", "21474836.48", "999999999999999999999999")) {
+            model.update { it.withPriceInput(incomplete) }
+            assertFalse(incomplete, model.submit())
+            assertNotNull(incomplete, model.state.value.draft.priceError)
         }
+        model.update { it.withPriceInput("0.50") }
+        for (invalid in listOf("-1", "1.5", "+2", "1e3", " 2")) {
+            model.update { it.withQuantityInput(invalid) }
+            assertEquals(invalid, "12", model.state.value.draft.quantity)
+        }
+        for (incomplete in listOf("", "9223372036854775808")) {
+            model.update { it.withQuantityInput(incomplete) }
+            assertNull(incomplete, model.state.value.draft.payload)
+            assertNotNull(incomplete, model.state.value.draft.quantityError)
+        }
+        assertTrue(ItemPriceInput.acceptsInput("1,25", ','))
+        assertFalse(ItemPriceInput.acceptsInput("1,234", ','))
         assertEquals(Int.MAX_VALUE, ItemPriceInput.cents("21474836.47", '.'))
         assertEquals(125, ItemPriceInput.cents("1,25", ','))
         for ((input, cents) in listOf("0.01" to 1, "0.10" to 10, "8.50" to 850, ".50" to 50, "8." to 800)) {

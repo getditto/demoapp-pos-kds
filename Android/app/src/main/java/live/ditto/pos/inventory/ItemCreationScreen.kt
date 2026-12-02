@@ -39,10 +39,10 @@ fun ItemCreationScreen(model: ItemCreationModel, onFinish: () -> Unit, onCancel:
                 AppTextInput(draft.name, { text -> model.update { it.copy(name = text) } }, Modifier.semantics { contentDescription = "Item name" }, keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next), enabled = !state.isSubmitting)
             }
             AppField("Price (USD)", error = if (state.attemptedSave) draft.priceError else null) {
-                AppTextInput(draft.price, { text -> model.update { it.copy(price = text) } }, Modifier.semantics { contentDescription = "Price (USD)" }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Next), enabled = !state.isSubmitting)
+                AppTextInput(draft.price, { text -> model.update { it.withPriceInput(text) } }, Modifier.semantics { contentDescription = "Price (USD)" }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Next), enabled = !state.isSubmitting)
             }
             AppField("Initial quantity", error = if (state.attemptedSave) draft.quantityError else null) {
-                AppTextInput(draft.quantity, { text -> model.update { it.copy(quantity = text) } }, Modifier.semantics { contentDescription = "Initial quantity" }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done), onDone = { focus.clearFocus() }, enabled = !state.isSubmitting)
+                AppTextInput(draft.quantity, { text -> model.update { it.withQuantityInput(text) } }, Modifier.semantics { contentDescription = "Initial quantity" }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done), onDone = { focus.clearFocus() }, enabled = !state.isSubmitting)
             }
             ItemPhotoInput(draft.photo) { photo -> model.update { it.copy(photo = photo) } }
         }

@@ -17,6 +17,14 @@ data class QuantityEdit(val id: DocumentID, val text: String) {
         text.toLongOrNull() == null -> "Quantity is too large."
         else -> null
     }
+
+    fun acceptsInput(candidate: String): Boolean {
+        if (candidate.all { it in '0'..'9' }) return true
+        // Received negative stock can be erased, but typing or pasting cannot introduce a sign.
+        if (!text.startsWith('-') || candidate.length >= text.length) return false
+        val previous = text.iterator()
+        return candidate.all { character -> previous.asSequence().any { it == character } }
+    }
 }
 
 data class InventoryState(val items: List<SaleItem> = emptyList(), val isLoading: Boolean = true, val edit: QuantityEdit? = null)
@@ -51,6 +59,7 @@ class InventoryModel(
         mutableState.value = state.value.copy(edit = QuantityEdit(id, item.quantity.toString()))
     }
     fun updateText(text: String) {
+        if (state.value.edit?.acceptsInput(text) != true) return
         mutableState.value = state.value.copy(edit = state.value.edit?.copy(text = text))
     }
     fun cancelEditing() {

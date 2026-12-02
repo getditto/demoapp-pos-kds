@@ -18,12 +18,16 @@ struct ItemCreationView: View {
                             .onSubmit { focusedField = .price }
                     }
                     AppField("Price (USD)", error: model.attemptedSave ? model.draft.priceError : nil) {
-                        TextField("0.00", text: $model.draft.price).keyboardType(.decimalPad)
+                        AppTextInput(
+                            "0.00", text: Binding(get: { model.draft.price }, set: { model.draft.updatePrice($0) })
+                        ).keyboardType(.decimalPad)
                             .focused($focusedField, equals: .price)
                             .accessibilityLabel("Price (USD)")
                     }
                     AppField("Initial quantity", error: model.attemptedSave ? model.draft.quantityError : nil) {
-                        TextField("0", text: $model.draft.quantity).keyboardType(.numberPad)
+                        AppTextInput(
+                            "0", text: Binding(get: { model.draft.quantity }, set: { model.draft.updateQuantity($0) })
+                        ).keyboardType(.numberPad)
                             .focused($focusedField, equals: .quantity)
                             .accessibilityLabel("Initial quantity")
                     }

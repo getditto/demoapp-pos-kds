@@ -1,5 +1,6 @@
 package live.ditto.pos.inventory
 
+import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -38,6 +39,30 @@ class ItemCreationPresentationTest {
             assertEquals(250, writes.single().metadata.price.amount)
             assertEquals(12L, writes.single().initialQuantity)
             assertEquals("A", writes.single().metadata.documentId.locationId)
+        }
+    }
+
+    @Test
+    fun nativeNumericFieldsRejectInvalidReplacementsWithoutWriting() {
+        val writes = mutableListOf<SaleItemCreation>()
+        val model = ItemCreationModel("A", { "A" }) { payload, _ -> writes.add(payload) }
+        model.update { it.copy(name = "Coffee").withPriceInput("2.50").withQuantityInput("12") }
+        compose.setContent { BrandTheme { ItemCreationScreen(model, {}) } }
+        for (invalid in listOf("-2.50", "2.500", "2.5.0", "letters")) {
+            compose.onNodeWithContentDescription("Price (USD)").performTextReplacement(invalid)
+            compose.onNodeWithContentDescription("Price (USD)").assertTextEquals("2.50")
+        }
+        for (invalid in listOf("-1", "1.5", "letters")) {
+            compose.onNodeWithContentDescription("Initial quantity").performTextReplacement(invalid)
+            compose.onNodeWithContentDescription("Initial quantity").assertTextEquals("12")
+        }
+        compose.onNodeWithContentDescription("Initial quantity").performTextReplacement("")
+        compose.onNodeWithContentDescription("Initial quantity").assertTextEquals("")
+        compose.onNodeWithContentDescription("Initial quantity").performTextReplacement("12")
+        compose.runOnIdle {
+            assertEquals("2.50", model.state.value.draft.price)
+            assertEquals("12", model.state.value.draft.quantity)
+            assertTrue(writes.isEmpty())
         }
     }
 }
