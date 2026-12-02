@@ -27,19 +27,31 @@ struct ItemPhotoInput: View {
             AppSurface(style: .outlined) {
                 HStack(spacing: AppLayout.mediumGap) {
                     Group {
-                        if let reference = draft.reference, let store, let owner { ProductPhotoView(reference: reference, owner: owner, store: store) }
-                        else { AppPhoto(image: preview) }
+                        if let reference = draft.reference, let store, let owner {
+                            ProductPhotoView(reference: reference, owner: owner, store: store)
+                        } else {
+                            AppPhoto(image: preview)
+                        }
                     }.frame(width: AppLayout.emptyIconSize, height: AppLayout.emptyIconSize)
                     VStack(alignment: .leading, spacing: AppLayout.smallGap) {
                         Text("Photo (optional)").font(AppTypography.caption).foregroundStyle(AppColors.secondaryText)
                         if !draft.hasPhoto { Text("No photo").font(AppTypography.footnote) }
                     }
                     Spacer(minLength: AppLayout.gap)
-                    Button { sourceMenu = true } label: { AppIcon(!draft.hasPhoto ? "plus" : "pencil-simple", size: AppLayout.secondaryIconSize) }
-                        .buttonStyle(AppButtonStyle(.text)).accessibilityLabel(!draft.hasPhoto ? "Add photo" : "Change photo")
+                    Button {
+                        sourceMenu = true
+                    } label: {
+                        AppIcon(!draft.hasPhoto ? "plus" : "pencil-simple", size: AppLayout.secondaryIconSize)
+                    }
+                    .buttonStyle(AppButtonStyle(.text)).accessibilityLabel(
+                        !draft.hasPhoto ? "Add photo" : "Change photo")
                     if draft.hasPhoto {
-                        Button { draft.remove() } label: { AppIcon("trash", size: AppLayout.secondaryIconSize) }
-                            .buttonStyle(AppButtonStyle(.text)).accessibilityLabel("Remove photo")
+                        Button {
+                            draft.remove()
+                        } label: {
+                            AppIcon("trash", size: AppLayout.secondaryIconSize)
+                        }
+                        .buttonStyle(AppButtonStyle(.text)).accessibilityLabel("Remove photo")
                     }
                 }
             }
@@ -47,8 +59,11 @@ struct ItemPhotoInput: View {
         }
         .confirmationDialog("Add photo", isPresented: $sourceMenu, titleVisibility: .visible) {
             Button("Take photo") {
-                if UIImagePickerController.isSourceTypeAvailable(.camera) { camera = true }
-                else { error = "Camera is unavailable. Choose a photo or browse files instead." }
+                if UIImagePickerController.isSourceTypeAvailable(.camera) {
+                    camera = true
+                } else {
+                    error = "Camera is unavailable. Choose a photo or browse files instead."
+                }
             }
             Button("Choose photo") { library = true }
             Button("Browse files") { files = true }
@@ -57,7 +72,9 @@ struct ItemPhotoInput: View {
         .task(id: selectedPhoto) {
             guard let selection = selectedPhoto else { return }
             do {
-                guard let data = try await selection.loadTransferable(type: Data.self) else { throw PhotoPreparation.Failure.unreadableImage }
+                guard let data = try await selection.loadTransferable(type: Data.self) else {
+                    throw PhotoPreparation.Failure.unreadableImage
+                }
                 guard !Task.isCancelled else { return }
                 try choose(data)
             } catch {
@@ -75,16 +92,27 @@ struct ItemPhotoInput: View {
                 if (error as NSError).code != NSUserCancelledError { showPhotoOpenError() }
             }
         }
-        .sheet(isPresented: $camera, onDismiss: {
-            if let data = pendingCameraData {
-                pendingCameraData = nil
-                do { try choose(data) } catch { showPhotoOpenError() }
+        .sheet(
+            isPresented: $camera,
+            onDismiss: {
+                if let data = pendingCameraData {
+                    pendingCameraData = nil
+                    do { try choose(data) } catch { showPhotoOpenError() }
+                }
             }
-        }) {
-            CameraPhotoCapture { data in pendingCameraData = data; camera = false }
+        ) {
+            CameraPhotoCapture { data in
+                pendingCameraData = data
+                camera = false
+            }
         }
         .sheet(item: $candidate) { candidate in
-            PhotoCropView(candidate: candidate, onUse: { draft.select($0); self.candidate = nil }, onCancel: { self.candidate = nil })
+            PhotoCropView(
+                candidate: candidate,
+                onUse: {
+                    draft.select($0)
+                    self.candidate = nil
+                }, onCancel: { self.candidate = nil })
         }
     }
 
@@ -114,7 +142,10 @@ private struct CameraPhotoCapture: UIViewControllerRepresentable {
         let onComplete: (Data?) -> Void
         init(onComplete: @escaping (Data?) -> Void) { self.onComplete = onComplete }
         func imagePickerControllerDidCancel(_ picker: UIImagePickerController) { onComplete(nil) }
-        func imagePickerController(_ picker: UIImagePickerController, didFinishPickingMediaWithInfo info: [UIImagePickerController.InfoKey: Any]) {
+        func imagePickerController(
+            _ picker: UIImagePickerController,
+            didFinishPickingMediaWithInfo info: [UIImagePickerController.InfoKey: Any]
+        ) {
             onComplete((info[.originalImage] as? UIImage)?.jpegData(compressionQuality: 1))
         }
     }

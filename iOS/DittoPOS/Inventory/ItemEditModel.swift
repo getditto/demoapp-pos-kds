@@ -12,26 +12,34 @@ import Foundation
     private let save: (SaleItemEdit) async throws -> Void
     private let delete: (DocumentID) async throws -> Void
 
-    init(item: SaleItem, currentLocation: @escaping () -> String?, save: @escaping (SaleItemEdit) async throws -> Void, delete: @escaping (DocumentID) async throws -> Void) {
-        id = item.documentId; originalName = item.name
+    init(
+        item: SaleItem, currentLocation: @escaping () -> String?, save: @escaping (SaleItemEdit) async throws -> Void,
+        delete: @escaping (DocumentID) async throws -> Void
+    ) {
+        id = item.documentId
+        originalName = item.name
         originalDraft = ItemFormDraft(item: item)
         draft = originalDraft
-        self.currentLocation = currentLocation; self.save = save; self.delete = delete
+        self.currentLocation = currentLocation
+        self.save = save
+        self.delete = delete
     }
 
     var canSave: Bool {
-        !isSubmitting && !isFinished && draft.id == id && currentLocation() == id.locationId &&
-            draft.hasChanges(from: originalDraft) && draft.metadata != nil &&
-            (!draft.quantityWasEdited || draft.quantityError == nil)
+        !isSubmitting && !isFinished && draft.id == id && currentLocation() == id.locationId
+            && draft.hasChanges(from: originalDraft) && draft.metadata != nil
+            && (!draft.quantityWasEdited || draft.quantityError == nil)
     }
-    var presentation: ItemFormPresentation { ItemFormPresentation(draft: draft, kind: .edit, showValidation: draft.hasChanges(from: originalDraft), isSubmitting: isSubmitting) }
+    var presentation: ItemFormPresentation {
+        ItemFormPresentation(
+            draft: draft, kind: .edit, showValidation: draft.hasChanges(from: originalDraft), isSubmitting: isSubmitting
+        )
+    }
     func cancel() { if !isSubmitting { isFinished = true } }
 
     func submit() async throws -> Bool {
-        guard canSave else { return false }
-        guard let metadata = draft.metadata else { return false }
+        guard canSave, let metadata = draft.metadata else { return false }
         let quantity = draft.quantityWasEdited ? QuantityEdit(id: id, text: draft.quantity).value : nil
-        guard !draft.quantityWasEdited || quantity != nil else { return false }
         let edit = SaleItemEdit(metadata: metadata, quantity: quantity, photo: draft.photo.edit)
         isSubmitting = true
         defer { isSubmitting = false }

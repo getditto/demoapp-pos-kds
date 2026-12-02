@@ -1,6 +1,7 @@
 import Foundation
 
 enum PhotoEdit: Sendable {
-    case keep, remove, replace(PreparedPhoto)
+    case keep
+    case remove
+    case replace(PreparedPhoto)
 }
-

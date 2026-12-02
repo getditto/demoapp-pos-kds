@@ -15,7 +15,8 @@ struct ItemFormPresentation {
     var action: String { kind == .create ? "Create item" : "Save changes" }
 
     init(draft: ItemFormDraft, kind: ItemFormKind, showValidation: Bool, isSubmitting: Bool) {
-        self.kind = kind; self.isSubmitting = isSubmitting
+        self.kind = kind
+        self.isSubmitting = isSubmitting
         nameError = showValidation ? draft.nameError : nil
         priceError = showValidation ? draft.priceError : nil
         quantityError = showValidation && (kind == .create || draft.quantityWasEdited) ? draft.quantityError : nil
@@ -41,7 +42,8 @@ struct ItemFormFields: View {
                         .focused($focusedField, equals: .price).accessibilityLabel("Price (USD)")
                 }
                 AppField(presentation.quantityLabel, error: presentation.quantityError) {
-                    TextField("0", text: Binding(get: { draft.quantity }, set: { draft.updateQuantity($0) })).keyboardType(.numberPad)
+                    TextField("0", text: Binding(get: { draft.quantity }, set: { draft.updateQuantity($0) }))
+                        .keyboardType(.numberPad)
                         .focused($focusedField, equals: .quantity).accessibilityLabel(presentation.quantityLabel)
                 }
                 ItemPhotoInput(draft: $draft.photo, store: photoStore, owner: draft.id).padding(.top, AppLayout.padding)
@@ -50,7 +52,10 @@ struct ItemFormFields: View {
         .scrollDismissesKeyboard(.interactively)
         .onChange(of: presentation.isSubmitting) { if $0 { focusedField = nil } }
         .toolbar {
-            ToolbarItemGroup(placement: .keyboard) { Spacer(); Button("Done") { focusedField = nil } }
+            ToolbarItemGroup(placement: .keyboard) {
+                Spacer()
+                Button("Done") { focusedField = nil }
+            }
         }
     }
 }

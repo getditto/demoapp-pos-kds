@@ -10,15 +10,24 @@ public struct AppButtonStyle: ButtonStyle {
             .multilineTextAlignment(.center)
             .padding(.horizontal, AppLayout.padding)
             .frame(minHeight: AppLayout.controlHeight)
-            .foregroundStyle(isEnabled ? (configuration.role == .destructive ? AppColors.critical : foreground) : AppColors.disabledText)
-            .background(isEnabled ? background : kind == .text ? .clear : AppColors.disabled,
-                        in: RoundedRectangle(cornerRadius: AppLayout.buttonRadius))
-            .overlay(RoundedRectangle(cornerRadius: AppLayout.buttonRadius)
-                .strokeBorder(kind == .secondary ? AppColors.border : .clear))
+            .foregroundStyle(
+                isEnabled
+                    ? (configuration.role == .destructive ? AppColors.critical : foreground) : AppColors.disabledText
+            )
+            .background(
+                isEnabled ? background : kind == .text ? .clear : AppColors.disabled,
+                in: RoundedRectangle(cornerRadius: AppLayout.buttonRadius)
+            )
+            .overlay(
+                RoundedRectangle(cornerRadius: AppLayout.buttonRadius)
+                    .strokeBorder(kind == .secondary ? AppColors.border : .clear)
+            )
             .contentShape(RoundedRectangle(cornerRadius: AppLayout.buttonRadius))
             .opacity(configuration.isPressed ? AppLayout.pressedOpacity : 1)
     }
-    private var foreground: Color { kind == .primary ? AppColors.onAccent : kind == .destructive ? AppColors.critical : AppColors.text }
+    private var foreground: Color {
+        kind == .primary ? AppColors.onAccent : kind == .destructive ? AppColors.critical : AppColors.text
+    }
     private var background: Color { kind == .primary ? AppColors.accent : kind == .text ? .clear : AppColors.surface }
 }
 
@@ -32,15 +41,22 @@ public struct AppSurface<Content: View>: View {
     private let style: AppSurfaceStyle
     private let contentPadding: EdgeInsets
     private let content: Content
-    public init(style: AppSurfaceStyle = .standard,
-                contentPadding: EdgeInsets = EdgeInsets(top: AppLayout.padding, leading: AppLayout.padding, bottom: AppLayout.padding, trailing: AppLayout.padding),
-                @ViewBuilder content: () -> Content) {
-        self.style = style; self.contentPadding = contentPadding; self.content = content()
+    public init(
+        style: AppSurfaceStyle = .standard,
+        contentPadding: EdgeInsets = EdgeInsets(
+            top: AppLayout.padding, leading: AppLayout.padding, bottom: AppLayout.padding, trailing: AppLayout.padding),
+        @ViewBuilder content: () -> Content
+    ) {
+        self.style = style
+        self.contentPadding = contentPadding
+        self.content = content()
     }
     public var body: some View {
         content.padding(contentPadding).frame(maxWidth: .infinity, alignment: .leading)
             .background(AppColors.surface, in: RoundedRectangle(cornerRadius: style.cornerRadius))
-            .overlay(RoundedRectangle(cornerRadius: style.cornerRadius).strokeBorder(style.borderColor, lineWidth: AppLayout.borderWidth))
+            .overlay(
+                RoundedRectangle(cornerRadius: style.cornerRadius).strokeBorder(
+                    style.borderColor, lineWidth: AppLayout.borderWidth))
     }
 }
 
@@ -51,8 +67,16 @@ public struct AppRow<Trailing: View>: View {
     private let icon: String?
     private let outlined: Bool
     private let trailing: Trailing
-    public init(_ title: String, eyebrow: String? = nil, detail: String? = nil, icon: String? = nil, outlined: Bool = false, @ViewBuilder trailing: () -> Trailing) {
-        self.title = title; self.eyebrow = eyebrow; self.detail = detail; self.icon = icon; self.outlined = outlined; self.trailing = trailing()
+    public init(
+        _ title: String, eyebrow: String? = nil, detail: String? = nil, icon: String? = nil, outlined: Bool = false,
+        @ViewBuilder trailing: () -> Trailing
+    ) {
+        self.title = title
+        self.eyebrow = eyebrow
+        self.detail = detail
+        self.icon = icon
+        self.outlined = outlined
+        self.trailing = trailing()
     }
     public var body: some View {
         HStack(spacing: AppLayout.mediumGap) {
@@ -78,7 +102,9 @@ public struct AppChoiceRow: View {
     private let selected: Bool
     private let action: () -> Void
     public init(_ title: String, selected: Bool, action: @escaping () -> Void) {
-        self.title = title; self.selected = selected; self.action = action
+        self.title = title
+        self.selected = selected
+        self.action = action
     }
     public var body: some View {
         Button(action: action) {
@@ -89,7 +115,9 @@ public struct AppChoiceRow: View {
             }
             .padding(.horizontal, AppLayout.mediumGap).padding(.vertical, AppLayout.gap)
             .frame(minHeight: AppLayout.controlHeight)
-            .background(selected ? AppColors.selection : .clear, in: RoundedRectangle(cornerRadius: AppLayout.smallRadius))
+            .background(
+                selected ? AppColors.selection : .clear, in: RoundedRectangle(cornerRadius: AppLayout.smallRadius)
+            )
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -102,15 +130,22 @@ public struct AppField<Content: View>: View {
     private let error: String?
     private let content: Content
     public init(_ label: String, error: String? = nil, @ViewBuilder content: () -> Content) {
-        self.label = label; self.error = error; self.content = content()
+        self.label = label
+        self.error = error
+        self.content = content()
     }
     public var body: some View {
         VStack(alignment: .leading, spacing: AppLayout.gap) {
             Text(label).font(AppTypography.caption)
             content.padding(AppLayout.mediumGap).frame(minHeight: AppLayout.controlHeight)
                 .background(AppColors.surface, in: RoundedRectangle(cornerRadius: AppLayout.buttonRadius))
-                .overlay(RoundedRectangle(cornerRadius: AppLayout.buttonRadius).strokeBorder(error == nil ? AppColors.border : AppColors.critical))
-            if let error { Text(error).font(AppTypography.caption).foregroundStyle(AppColors.critical).accessibilityLabel("Error: \(error)") }
+                .overlay(
+                    RoundedRectangle(cornerRadius: AppLayout.buttonRadius).strokeBorder(
+                        error == nil ? AppColors.border : AppColors.critical))
+            if let error {
+                Text(error).font(AppTypography.caption).foregroundStyle(AppColors.critical).accessibilityLabel(
+                    "Error: \(error)")
+            }
         }
     }
 }
@@ -122,7 +157,9 @@ public struct AppHeader<Trailing: View>: View {
     private let trailing: Trailing
     private let backAction: (() -> Void)?
     public init(_ title: String, backAction: (() -> Void)? = nil, @ViewBuilder trailing: () -> Trailing) {
-        self.title = title; self.backAction = backAction; self.trailing = trailing()
+        self.title = title
+        self.backAction = backAction
+        self.trailing = trailing()
     }
     private var layout: AppHeaderLayout { AppHeaderLayout(sizeClass: sizeClass) }
     public var body: some View {
@@ -158,8 +195,8 @@ public struct AppHeader<Trailing: View>: View {
     }
 }
 
-public extension AppHeader where Trailing == EmptyView {
-    init(_ title: String) { self.init(title) { EmptyView() } }
+extension AppHeader where Trailing == EmptyView {
+    public init(_ title: String) { self.init(title) { EmptyView() } }
 }
 
 public struct AppEmptyState: View {
@@ -168,7 +205,10 @@ public struct AppEmptyState: View {
     private let icon: String
     private let style: AppEmptyStateStyle
     public init(_ title: String, message: String, icon: String, style: AppEmptyStateStyle = .standard) {
-        self.title = title; self.message = message; self.icon = icon; self.style = style
+        self.title = title
+        self.message = message
+        self.icon = icon
+        self.style = style
     }
     public var body: some View {
         VStack(spacing: style.spacing) {

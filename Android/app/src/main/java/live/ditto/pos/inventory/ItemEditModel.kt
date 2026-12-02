@@ -44,7 +44,6 @@ class ItemEditModel(
         val draft = state.value.draft
         val metadata = draft.metadata ?: return false
         val quantity = if (draft.quantityWasEdited) QuantityEdit(id, draft.quantity).value else null
-        if (draft.quantityWasEdited && quantity == null) return false
         val edit = SaleItemEdit(metadata, quantity, draft.photo.edit)
         mutableState.value = state.value.copy(isSubmitting = true)
         try {

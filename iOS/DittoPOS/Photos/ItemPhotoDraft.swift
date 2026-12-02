@@ -10,6 +10,12 @@ struct ItemPhotoDraft {
         if let selected { return .replace(selected) }
         return isRemoved ? .remove : .keep
     }
-    mutating func select(_ photo: PreparedPhoto) { selected = photo; isRemoved = false }
-    mutating func remove() { selected = nil; isRemoved = true }
+    mutating func select(_ photo: PreparedPhoto) {
+        selected = photo
+        isRemoved = false
+    }
+    mutating func remove() {
+        selected = nil
+        isRemoved = true
+    }
 }

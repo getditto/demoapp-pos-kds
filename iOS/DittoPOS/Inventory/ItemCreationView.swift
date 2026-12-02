@@ -11,13 +11,17 @@ struct ItemCreationView: View {
             ItemFormFields(draft: $model.draft, presentation: model.presentation)
             HStack(spacing: AppLayout.mediumGap) {
                 if let onCancel {
-                    Button(action: onCancel) { Text("Cancel").frame(maxWidth: .infinity) }.buttonStyle(AppButtonStyle(.secondary))
+                    Button(action: onCancel) { Text("Cancel").frame(maxWidth: .infinity) }.buttonStyle(
+                        AppButtonStyle(.secondary))
                 }
-                Button { Task { if try await model.submit() { onFinish() } } } label: {
+                Button {
+                    Task { if try await model.submit() { onFinish() } }
+                } label: {
                     Text(model.presentation.action).frame(maxWidth: .infinity)
                 }.buttonStyle(AppButtonStyle())
             }.disabled(model.isSubmitting).interactiveDismissDisabled(model.isSubmitting)
         }
-        .padding(AppLayout.padding).background(AppColors.background).disabled(model.isSubmitting).interactiveDismissDisabled(model.isSubmitting)
+        .padding(AppLayout.padding).background(AppColors.background).disabled(model.isSubmitting)
+        .interactiveDismissDisabled(model.isSubmitting)
     }
 }

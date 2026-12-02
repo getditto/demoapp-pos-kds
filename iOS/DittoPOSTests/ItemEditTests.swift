@@ -8,7 +8,8 @@ import XCTest
 
     func testSaveRequiresValidChangesAndDisablesAgainWhenMetadataIsReverted() async throws {
         var writes: [SaleItemEdit] = []
-        let model = ItemEditModel(item: item(quantity: -2), currentLocation: { "A" }, save: { writes.append($0) }, delete: { _ in })
+        let model = ItemEditModel(
+            item: item(quantity: -2), currentLocation: { "A" }, save: { writes.append($0) }, delete: { _ in })
         XCTAssertFalse(model.canSave)
         let unchanged = try await model.submit()
         XCTAssertFalse(unchanged)
@@ -39,7 +40,8 @@ import XCTest
             XCTAssertFalse(creation.quantityWasEdited)
         }
         var writes: [SaleItemEdit] = []
-        let model = ItemEditModel(item: item(quantity: -123), currentLocation: { "A" }, save: { writes.append($0) }, delete: { _ in })
+        let model = ItemEditModel(
+            item: item(quantity: -123), currentLocation: { "A" }, save: { writes.append($0) }, delete: { _ in })
         model.draft.updateQuantity("-124")
         XCTAssertEqual(model.draft.quantity, "-123")
         XCTAssertFalse(model.canSave)
@@ -70,7 +72,9 @@ import XCTest
     func testMetadataOnlySaveOmitsUntouchedPositiveAndNegativeQuantities() async throws {
         for quantity in [Int64(2), -2] {
             var writes: [SaleItemEdit] = []
-            let model = ItemEditModel(item: item(quantity: quantity), currentLocation: { "A" }, save: { writes.append($0) }, delete: { _ in XCTFail("Unexpected delete") })
+            let model = ItemEditModel(
+                item: item(quantity: quantity), currentLocation: { "A" }, save: { writes.append($0) },
+                delete: { _ in XCTFail("Unexpected delete") })
             model.draft.name = "  Free sample  "
             model.draft.price = "0"
             XCTAssertFalse(model.draft.quantityWasEdited)
@@ -90,7 +94,8 @@ import XCTest
     func testExplicitQuantityAndIdentityValidateBeforeAnyWrite() async throws {
         var location = "A"
         var writes: [SaleItemEdit] = []
-        let model = ItemEditModel(item: item(quantity: -2), currentLocation: { location }, save: { writes.append($0) }, delete: { _ in })
+        let model = ItemEditModel(
+            item: item(quantity: -2), currentLocation: { location }, save: { writes.append($0) }, delete: { _ in })
         for value in ["-2", "", "-1", "1.5", "9223372036854775808"] {
             model.draft.quantity = value
             let saved = try await model.submit()
@@ -116,7 +121,8 @@ import XCTest
         location = "A"
         let original = model.draft
         var moved = ItemFormDraft(id: DocumentID(id: id.id, locationId: "B"))
-        moved.name = "Moved"; moved.price = "0"
+        moved.name = "Moved"
+        moved.price = "0"
         model.draft = moved
         saved = try await model.submit()
         XCTAssertFalse(saved)
@@ -132,7 +138,10 @@ import XCTest
         let reference = PhotoReference(id: "original", len: 42, metadata: [:])
         let prepared = PreparedPhoto(data: Data([1, 2, 3]), pixelSize: 1)
         var writes: [SaleItemEdit] = []
-        func model() -> ItemEditModel { ItemEditModel(item: item(image: reference), currentLocation: { "A" }, save: { writes.append($0) }, delete: { _ in }) }
+        func model() -> ItemEditModel {
+            ItemEditModel(
+                item: item(image: reference), currentLocation: { "A" }, save: { writes.append($0) }, delete: { _ in })
+        }
         let canceled = model()
         XCTAssertEqual(canceled.draft.photo.reference, reference)
         canceled.draft.photo.select(prepared)
@@ -154,7 +163,8 @@ import XCTest
         let savedRemoval = try await removal.submit()
         XCTAssertTrue(savedRemoval)
         guard case .remove = writes[1].photo else { return XCTFail("Remove intent was lost") }
-        let withoutPhoto = ItemEditModel(item: item(), currentLocation: { "A" }, save: { writes.append($0) }, delete: { _ in })
+        let withoutPhoto = ItemEditModel(
+            item: item(), currentLocation: { "A" }, save: { writes.append($0) }, delete: { _ in })
         withoutPhoto.draft.photo.select(prepared)
         XCTAssertTrue(withoutPhoto.canSave)
         withoutPhoto.draft.photo.remove()
@@ -170,10 +180,13 @@ import XCTest
         defer { gate.continuation.finish() }
         var saves = 0
         var deletes = 0
-        let model = ItemEditModel(item: item(), currentLocation: { "A" }, save: { _ in
-            saves += 1; started.fulfill()
-            for await _ in gate.stream { break }
-        }, delete: { _ in deletes += 1 })
+        let model = ItemEditModel(
+            item: item(), currentLocation: { "A" },
+            save: { _ in
+                saves += 1
+                started.fulfill()
+                for await _ in gate.stream { break }
+            }, delete: { _ in deletes += 1 })
         model.draft.name = "Edited coffee"
         let saving = Task { try await model.submit() }
         await fulfillment(of: [started], timeout: 5)

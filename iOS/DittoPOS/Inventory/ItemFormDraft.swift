@@ -19,7 +19,8 @@ struct ItemFormDraft {
     }
 
     func hasChanges(from original: ItemFormDraft) -> Bool {
-        metadata != original.metadata || quantityWasEdited || photo.selected != nil || (photo.isRemoved && original.photo.original != nil)
+        metadata != original.metadata || quantityWasEdited || photo.selected != nil
+            || (photo.isRemoved && original.photo.original != nil)
     }
 
     mutating func updateQuantity(_ text: String) {
@@ -29,11 +30,16 @@ struct ItemFormDraft {
 
     var metadata: SaleItemMetadata? {
         guard nameError == nil, let cents = ItemPriceInput.cents(price) else { return nil }
-        return SaleItemMetadata(documentId: id, name: name.trimmingCharacters(in: .whitespacesAndNewlines), price: Price(cents: cents))
+        return SaleItemMetadata(
+            documentId: id, name: name.trimmingCharacters(in: .whitespacesAndNewlines), price: Price(cents: cents))
     }
 
-    var nameError: String? { name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? "Enter an item name." : nil }
-    var priceError: String? { ItemPriceInput.cents(price) == nil ? "Enter a USD price of 0 or more, with up to two decimal places." : nil }
+    var nameError: String? {
+        name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? "Enter an item name." : nil
+    }
+    var priceError: String? {
+        ItemPriceInput.cents(price) == nil ? "Enter a USD price of 0 or more, with up to two decimal places." : nil
+    }
     var quantityError: String? { QuantityEdit(id: id, text: quantity).error }
     var payload: SaleItemCreation? {
         guard let metadata, let quantity = QuantityEdit(id: id, text: quantity).value else { return nil }

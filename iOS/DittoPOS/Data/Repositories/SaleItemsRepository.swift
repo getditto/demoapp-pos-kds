@@ -69,7 +69,8 @@ import DittoSwift
         case .keep: change = .keep
         case .remove: change = .remove
         case .replace(let photo):
-            change = .replace(try await PhotoAttachments.importPhoto(photo.data, mimeType: photo.mimeType, store: store))
+            change = .replace(
+                try await PhotoAttachments.importPhoto(photo.data, mimeType: photo.mimeType, store: store))
         }
         try await SaleItemCommands.edit(edit, image: change, store: store)
     }

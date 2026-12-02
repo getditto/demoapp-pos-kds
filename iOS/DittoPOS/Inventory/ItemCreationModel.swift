@@ -10,7 +10,10 @@ import Foundation
     private let create: (SaleItemCreation, PreparedPhoto?) async throws -> Void
     nonisolated let id: DocumentID
 
-    init(locationId: String, currentLocation: @escaping () -> String?, create: @escaping (SaleItemCreation, PreparedPhoto?) async throws -> Void) {
+    init(
+        locationId: String, currentLocation: @escaping () -> String?,
+        create: @escaping (SaleItemCreation, PreparedPhoto?) async throws -> Void
+    ) {
         let id = DocumentID(id: UUID().uuidString, locationId: locationId)
         self.id = id
         draft = ItemFormDraft(id: id)
@@ -18,7 +21,9 @@ import Foundation
         self.create = create
     }
 
-    var presentation: ItemFormPresentation { ItemFormPresentation(draft: draft, kind: .create, showValidation: attemptedSave, isSubmitting: isSubmitting) }
+    var presentation: ItemFormPresentation {
+        ItemFormPresentation(draft: draft, kind: .create, showValidation: attemptedSave, isSubmitting: isSubmitting)
+    }
 
     func cancel() { if !isSubmitting { isFinished = true } }
 
