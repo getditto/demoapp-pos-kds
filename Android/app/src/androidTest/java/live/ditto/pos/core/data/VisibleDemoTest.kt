@@ -229,7 +229,7 @@ class VisibleDemoTest {
                     try {
                         val ready = kitchenStates.await { it.tickets.size == 1 }
                         assertEquals(stored.documentId.id, ready.tickets.single().orderId)
-                        assertEquals(1, ready.tickets.single().items["Coffee"])
+                        assertEquals(1L, ready.tickets.single().items["Coffee"])
                     } finally {
                         tickets.cancelAndJoin()
                     }
