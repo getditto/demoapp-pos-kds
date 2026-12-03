@@ -65,7 +65,14 @@ object SaleItemCommands {
     }
 
     suspend fun delete(id: DocumentID, store: DittoStore) {
-        store.execute("DELETE FROM ${SaleItem.COLLECTION_NAME} WHERE _id.id = :id AND _id.locationId = :locationId", mapOf("id" to id.id, "locationId" to id.locationId))
+        store.execute(
+            """
+            DELETE FROM ${SaleItem.COLLECTION_NAME}
+            WHERE _id.id = :id
+                AND _id.locationId = :locationId
+            """.trimIndent(),
+            mapOf("id" to id.id, "locationId" to id.locationId)
+        )
     }
 
     suspend fun increment(delta: Long, id: DocumentID, store: DittoStore) {
@@ -80,7 +87,8 @@ object SaleItemCommands {
     private suspend fun counter(operation: String, value: Long, id: DocumentID, store: DittoStore) {
         store.execute(
             """
-                UPDATE ${SaleItem.COLLECTION_NAME} APPLY quantity $operation :value
+                UPDATE ${SaleItem.COLLECTION_NAME}
+                APPLY quantity $operation :value
                 WHERE _id.id = :id AND _id.locationId = :locationId
             """.trimIndent(),
             mapOf("value" to value, "id" to id.id, "locationId" to id.locationId)

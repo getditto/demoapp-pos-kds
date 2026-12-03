@@ -65,7 +65,11 @@ enum SaleItemCommands {
 
     static func delete(_ id: DocumentID, store: DittoStore) async throws {
         try await store.execute(
-            query: "DELETE FROM \(SaleItem.collectionName) WHERE _id.id = :id AND _id.locationId = :locationId",
+            query: """
+                DELETE FROM \(SaleItem.collectionName)
+                WHERE _id.id = :id
+                    AND _id.locationId = :locationId
+                """,
             arguments: ["id": id.id, "locationId": id.locationId])
     }
 
@@ -81,7 +85,8 @@ enum SaleItemCommands {
     private static func counter(_ operation: String, value: Int64, id: DocumentID, store: DittoStore) async throws {
         _ = try await store.execute(
             query: """
-                UPDATE \(SaleItem.collectionName) APPLY quantity \(operation) :value
+                UPDATE \(SaleItem.collectionName)
+                APPLY quantity \(operation) :value
                 WHERE _id.id = :id AND _id.locationId = :locationId
                 """,
             arguments: ["value": value, "id": id.id, "locationId": id.locationId]
