@@ -32,12 +32,12 @@ data class Order(
     val sortedLineItems: List<CartLineItem>
         get() = cart.values.sortedBy { it.createdAt }
 
-    val totalCents: Int get() = sortedLineItems.sumOf { it.price.amount * it.qty }
+    val totalCents: Long get() = sortedLineItems.sumOf { it.price.amount * it.qty }
     val total: Price get() = Price(totalCents)
 
     /** name → quantity, used by KDS summary view. */
-    val summary: Map<String, Int>
-        get() = sortedLineItems.groupingBy { it.name }.fold(0) { acc, line -> acc + line.qty }
+    val summary: Map<String, Long>
+        get() = sortedLineItems.groupingBy { it.name }.fold(0L) { acc, line -> acc + line.qty }
 
     fun addingCartLineItem(lineItem: CartLineItem, lineItemId: String): Order {
         val (timestamp, statusValue) = StatusLogDerivation.entry(OrderStatus.IN_PROCESS)

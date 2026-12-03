@@ -16,11 +16,6 @@ struct Price: Codable, Hashable, Equatable, Sendable {
         self.amount = cents
         self.currency = currency
     }
-
-    init(dollars: Double, currency: Currency = .usd) {
-        self.amount = Int((dollars * 100).rounded())
-        self.currency = currency
-    }
 }
 
 enum Currency: String, Codable, Sendable {
@@ -28,10 +23,6 @@ enum Currency: String, Codable, Sendable {
     case eur
     case gbp
     case usd
-}
-
-extension Price {
-    var dollars: Double { Double(amount) / 100.0 }
 }
 
 extension Price: CustomStringConvertible {
@@ -45,12 +36,6 @@ extension Price: CustomStringConvertible {
     var description: String {
         let formatter = Self.formatter
         formatter.currencyCode = currency.rawValue
-        return formatter.string(from: NSNumber(value: dollars))!
-    }
-}
-
-extension Double {
-    func currencyFormatted() -> String {
-        Price(dollars: self).description
+        return formatter.string(from: NSDecimalNumber(decimal: Decimal(amount) / 100))!
     }
 }

@@ -82,7 +82,7 @@ data class KdsUiState(
 data class TicketItemUi(
     val createdAt: Instant,
     val shortOrderId: String,
-    val items: HashMap<String, Int>,
+    val items: HashMap<String, Long>,
     val isPaid: Boolean,
     val orderStatus: OrderStatus,
     val orderId: String

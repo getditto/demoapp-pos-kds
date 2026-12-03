@@ -36,7 +36,7 @@ class ItemCreationPresentationTest {
         compose.runOnIdle {
             assertEquals(1, writes.size)
             assertEquals("Iced tea", writes.single().metadata.name)
-            assertEquals(250, writes.single().metadata.price.amount)
+            assertEquals(250L, writes.single().metadata.price.amount)
             assertEquals(12L, writes.single().initialQuantity)
             assertEquals("A", writes.single().metadata.documentId.locationId)
         }

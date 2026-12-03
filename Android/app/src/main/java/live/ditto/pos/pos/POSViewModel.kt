@@ -170,10 +170,10 @@ data class PosUiState(
     val isPaid: Boolean = false
 ) {
     val itemCountLabel: String get() = "${saleItems.size} ${if (saleItems.size == 1) "item" else "items"}"
-    val units: Int get() = orderItems.sumOf { it.line?.qty ?: 1 }
+    val units: Long get() = orderItems.sumOf { it.line?.qty ?: 1L }
     val canOpenCart: Boolean get() = units > 0
     val canCheckout: Boolean get() = canOpenCart && !isPaid
-    val cartAction: String get() = if (canOpenCart) "VIEW CART · $units ${if (units == 1) "ITEM" else "ITEMS"} · $orderTotal" else "CART IS EMPTY"
+    val cartAction: String get() = if (canOpenCart) "VIEW CART · $units ${if (units == 1L) "ITEM" else "ITEMS"} · $orderTotal" else "CART IS EMPTY"
     val payAction: String get() = "${if (isPaid) "PAID" else "PAY"} $orderTotal"
     val orderTitle: String get() = "Order #$currentOrderTitle"
 }

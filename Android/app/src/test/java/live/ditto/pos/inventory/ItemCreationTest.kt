@@ -27,9 +27,9 @@ class ItemCreationTest {
         for (invalid in listOf("-1", "+2", "1.234", "1.230", "1.2.3", "1e2", "NaN", " 2", "8.50\n")) {
             model.update { it.withPriceInput(invalid) }
             assertEquals(invalid, "8.50", model.state.value.draft.price)
-            assertEquals(invalid, 850, model.state.value.draft.payload?.metadata?.price?.amount)
+            assertEquals(invalid, 850L, model.state.value.draft.payload?.metadata?.price?.amount)
         }
-        for (incomplete in listOf("", ".", "21474836.48", "999999999999999999999999")) {
+        for (incomplete in listOf("", ".", "92233720368547758.08", "999999999999999999999999")) {
             model.update { it.withPriceInput(incomplete) }
             assertFalse(incomplete, model.submit())
             assertNotNull(incomplete, model.state.value.draft.priceError)
@@ -46,9 +46,9 @@ class ItemCreationTest {
         }
         assertTrue(ItemPriceInput.acceptsInput("1,25", ','))
         assertFalse(ItemPriceInput.acceptsInput("1,234", ','))
-        assertEquals(Int.MAX_VALUE, ItemPriceInput.cents("21474836.47", '.'))
-        assertEquals(125, ItemPriceInput.cents("1,25", ','))
-        for ((input, cents) in listOf("0.01" to 1, "0.10" to 10, "8.50" to 850, ".50" to 50, "8." to 800)) {
+        assertEquals(Long.MAX_VALUE, ItemPriceInput.cents("92233720368547758.07", '.'))
+        assertEquals(125L, ItemPriceInput.cents("1,25", ','))
+        for ((input, cents) in listOf("0.01" to 1L, "0.10" to 10L, "8.50" to 850L, ".50" to 50L, "8." to 800L, "8" to 800L, "8.5" to 850L, "21474836.48" to 2_147_483_648L)) {
             assertEquals(cents, ItemPriceInput.cents(input, '.'))
         }
         model.cancel()

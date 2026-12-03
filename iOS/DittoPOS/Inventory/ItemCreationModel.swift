@@ -39,8 +39,7 @@ struct NewItemDraft {
 enum ItemPriceInput {
     private static var currentDecimalSeparator: String { Locale.current.decimalSeparator ?? "." }
 
-    // Android's existing Price.amount stores cents in a 32-bit Int.
-    private static let maximumCents = Decimal(Int32.max)
+    private static let maximumCents = Decimal(Int.max)
 
     static func acceptsInput(_ text: String, decimalSeparator: String = ItemPriceInput.currentDecimalSeparator) -> Bool
     {

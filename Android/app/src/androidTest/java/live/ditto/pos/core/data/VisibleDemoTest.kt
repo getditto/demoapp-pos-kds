@@ -308,7 +308,7 @@ class VisibleDemoTest {
                         assertEquals(firstID, cart.currentOrderId)
                         val originalCart = read(DocumentID(firstID, "A"))
                         catalog.updateMetadata(metadata.copy(name = "Live update", price = Price(250)))
-                        val live = posStates.await { it.saleItems.singleOrNull()?.label == "Live update" && it.saleItems.single().price == 2.5 }
+                        val live = posStates.await { it.saleItems.singleOrNull()?.label == "Live update" && it.saleItems.single().priceLabel == Price(250).formatted() }
                         assertEquals(cart.orderItems, live.orderItems)
                         assertEquals(originalCart, read(DocumentID(firstID, "A")))
                         posCollection.cancelAndJoin()
@@ -337,7 +337,7 @@ class VisibleDemoTest {
                         assertEquals(firstID, returned.currentOrderId)
                         val saved = read(DocumentID(firstID, "A"))
                         assertEquals("Original", saved.cart.values.single().name)
-                        assertEquals(199, saved.cart.values.single().price.amount)
+                        assertEquals(199L, saved.cart.values.single().price.amount)
                         awaitObserverCount(baseline + 2)
 
                         pos.clearItems()
@@ -347,7 +347,7 @@ class VisibleDemoTest {
                         pos.payForOrder()
                         posStates.await { it.currentOrderId != firstID && it.currentOrderId.isNotEmpty() && it.orderItems.isEmpty() }
                         assertTrue(read(DocumentID(firstID, "A")).isPaid)
-                        assertEquals(0, read(DocumentID(firstID, "A")).total.amount)
+                        assertEquals(0L, read(DocumentID(firstID, "A")).total.amount)
                         awaitObserverCount(baseline + 2)
 
                         settings.setLocationId("B")

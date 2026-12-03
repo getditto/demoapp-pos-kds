@@ -92,9 +92,10 @@ class OrderStoreRegressionTest {
             repository.upsert(original)
             assertEquals(original, read(original.documentId))
 
-            val updated = original.addingCartLineItem(original.cart.getValue("line-1").copy(qty = 1), "line-3")
+            val updated = original.addingCartLineItem(CartLineItem("item-1", "Burger", Price(1), qty = 3_000_000_000, createdAt = original.createdAt), "line-3")
             repository.upsert(updated)
             assertEquals(updated, read(original.documentId))
+            assertEquals(3_000_001_097L, read(original.documentId).totalCents)
         }
     }
 

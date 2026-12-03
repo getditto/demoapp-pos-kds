@@ -15,7 +15,7 @@ data class CartLineItem(
     val saleItemId: String,
     val name: String,
     val price: Price,
-    val qty: Int = 1,
+    val qty: Long = 1,
     @Serializable(with = DittoInstantSerializer::class)
     val createdAt: Instant = Clock.System.now(),
     @EncodeDefault(EncodeDefault.Mode.NEVER)
@@ -24,7 +24,7 @@ data class CartLineItem(
     companion object {
         fun newLineItemId(): String = UUID.randomUUID().toString()
 
-        fun from(saleItem: SaleItem, qty: Int = 1): CartLineItem = CartLineItem(
+        fun from(saleItem: SaleItem, qty: Long = 1): CartLineItem = CartLineItem(
             saleItemId = saleItem.documentId.id,
             name = saleItem.name,
             price = saleItem.price,

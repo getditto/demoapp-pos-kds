@@ -18,7 +18,7 @@ class ItemCreationStoreTest {
             val repository = catalog()
             for (withPhoto in listOf(false, true)) {
                 val model = ItemCreationModel("A", { "A" }, repository::create)
-                model.update { it.copy(name = if (withPhoto) "Photo item" else "No photo item", price = "0", quantity = "12", photo = if (withPhoto) PhotoPreparation.prepare(PhotoTestImages.png(Color.RED)) else null) }
+                model.update { it.copy(name = if (withPhoto) "Photo item" else "No photo item", price = if (withPhoto) "0" else "30000000.01", quantity = "12", photo = if (withPhoto) PhotoPreparation.prepare(PhotoTestImages.png(Color.RED)) else null) }
                 val id = model.state.value.draft.id
                 val query = "SELECT * FROM COLLECTION sale_items_v2 (image ATTACHMENT) WHERE _id.id = :id AND _id.locationId = :locationId"
                 val args = mapOf("id" to id.id, "locationId" to id.locationId)
@@ -27,7 +27,7 @@ class ItemCreationStoreTest {
                 val item = ditto.store.execute(query, args) { it.decodeOrSkip<SaleItem>().single() }
                 assertEquals(id, item.documentId)
                 assertEquals(12L, item.quantity)
-                assertEquals(0, item.price.amount)
+                assertEquals(if (withPhoto) 0L else 3_000_000_001L, item.price.amount)
                 assertEquals(withPhoto, item.image != null)
                 repository.increment(-2, id)
                 val updated = ditto.store.execute(query, args) { it.decodeOrSkip<SaleItem>().single() }

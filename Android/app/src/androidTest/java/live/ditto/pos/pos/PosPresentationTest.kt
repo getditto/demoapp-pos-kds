@@ -48,7 +48,7 @@ class PosPresentationTest {
         compose.onNodeWithText("PAY $0.00").assertIsDisplayed()
         compose.runOnIdle {
             assertEquals(0, additions)
-            assertEquals(3, state.units)
+            assertEquals(3L, state.units)
         }
     }
 }

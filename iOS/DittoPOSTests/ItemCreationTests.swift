@@ -20,7 +20,7 @@ import XCTest
             XCTAssertEqual(model.draft.price, "8.50", invalid)
             XCTAssertEqual(model.draft.payload?.metadata.price.amount, 850, invalid)
         }
-        for incomplete in ["", ".", "21474836.48", "999999999999999999999999"] {
+        for incomplete in ["", ".", "92233720368547758.08", "999999999999999999999999"] {
             model.draft.updatePrice(incomplete)
             let saved = try await model.submit()
             XCTAssertFalse(saved, incomplete)
@@ -38,9 +38,12 @@ import XCTest
         }
         XCTAssertTrue(ItemPriceInput.acceptsInput("1,25", decimalSeparator: ","))
         XCTAssertFalse(ItemPriceInput.acceptsInput("1,234", decimalSeparator: ","))
-        XCTAssertEqual(ItemPriceInput.cents("21474836.47", decimalSeparator: "."), 2_147_483_647)
+        XCTAssertEqual(ItemPriceInput.cents("92233720368547758.07", decimalSeparator: "."), Int.max)
         XCTAssertEqual(ItemPriceInput.cents("1,25", decimalSeparator: ","), 125)
-        for (input, cents) in [("0.01", 1), ("0.10", 10), ("8.50", 850), (".50", 50), ("8.", 800)] {
+        for (input, cents) in [
+            ("0.01", 1), ("0.10", 10), ("8.50", 850), (".50", 50), ("8.", 800), ("8", 800), ("8.5", 850),
+            ("21474836.48", 2_147_483_648),
+        ] {
             XCTAssertEqual(ItemPriceInput.cents(input, decimalSeparator: "."), cents, input)
         }
         model.cancel()
@@ -131,7 +134,7 @@ import XCTest
             for withPhoto in [false, true] {
                 let model = ItemCreationModel(locationId: "A", currentLocation: { "A" }, create: repository.create)
                 model.draft.name = withPhoto ? "Photo item" : "No photo item"
-                model.draft.price = "0"
+                model.draft.price = withPhoto ? "0" : "30000000.01"
                 model.draft.quantity = "12"
                 if withPhoto { model.draft.photo = try PhotoPreparation.prepare(PhotoTestImages.png(.red)) }
                 let id = model.draft.id
@@ -147,7 +150,7 @@ import XCTest
                 let item = try XCTUnwrap(items.first)
                 XCTAssertEqual(item.documentId, id)
                 XCTAssertEqual(item.quantity, 12)
-                XCTAssertEqual(item.price.amount, 0)
+                XCTAssertEqual(item.price.amount, withPhoto ? 0 : 3_000_000_001)
                 XCTAssertEqual(item.image != nil, withPhoto)
                 try await repository.increment(-2, id: id)
                 let updated = try await ditto.store.execute(query: query, arguments: args)
