@@ -220,7 +220,7 @@ class VisibleDemoTest {
                         val initial = posStates.await { it.currentOrderId.isNotEmpty() && it.saleItems.size == 1 }
                         assertEquals(stored.documentId.id, initial.currentOrderId)
                         pos.addItemToCart(initial.saleItems.single())
-                        posStates.await { it.units == 2 }
+                        posStates.await { it.units == 2L }
                     } finally {
                         collection.cancelAndJoin()
                     }
@@ -236,7 +236,7 @@ class VisibleDemoTest {
                     }
                     collection = launch(Dispatchers.Main) { pos.uiState.collect { posStates.send(it) } }
                     try {
-                        posStates.await { it.currentOrderId == stored.documentId.id && it.units == 2 }
+                        posStates.await { it.currentOrderId == stored.documentId.id && it.units == 2L }
                     } finally {
                         collection.cancelAndJoin()
                     }
