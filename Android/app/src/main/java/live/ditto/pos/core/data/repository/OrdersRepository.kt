@@ -24,7 +24,6 @@ import live.ditto.pos.core.data.OrderStatus
 import live.ditto.pos.core.data.Payment
 import live.ditto.pos.core.data.observeAsFlow
 import live.ditto.pos.core.data.orders.CartChange
-import live.ditto.pos.core.data.orders.CartCommands
 import live.ditto.pos.core.data.orders.KitchenOrders
 import live.ditto.pos.core.data.orders.Order
 import live.ditto.pos.core.data.orders.OrderCommands
@@ -129,7 +128,7 @@ class OrdersRepository internal constructor(
         ditto.store.observeAsFlow(query, arguments)
 
     suspend fun apply(change: CartChange) {
-        CartCommands.apply(change, ditto.store)
+        OrderCommands.apply(change, ditto.store)
     }
 
     suspend fun runEvictionIfDue() {

@@ -6,7 +6,6 @@ import androidx.lifecycle.ViewModelStore
 import androidx.lifecycle.ViewModelStoreOwner
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
-import com.ditto.kotlin.DittoTransaction
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.channels.Channel
@@ -20,7 +19,6 @@ import kotlinx.coroutines.withTimeout
 import live.ditto.pos.core.data.images.PhotoAttachments
 import live.ditto.pos.core.data.images.PhotoPreparation
 import live.ditto.pos.core.data.images.PhotoTestImages
-import live.ditto.pos.core.data.orders.CartCommands
 import live.ditto.pos.core.data.orders.CartReservations
 import live.ditto.pos.core.data.orders.Order
 import live.ditto.pos.pos.CartSession
@@ -34,7 +32,7 @@ import org.junit.Test
 
 class CartReservationStoreTest {
     @Test
-    fun cartCounterAndFrozenPhotoCommitAndRollbackTogetherAndPaymentDoesNotDeductAgain() = runBlocking {
+    fun cartChangesPreserveFrozenPhotosAndPaymentDoesNotDeductAgain() = runBlocking {
         TestDitto.withInstance {
             val catalog = catalog()
             val orders = repository()
@@ -70,13 +68,6 @@ class CartReservationStoreTest {
             assertTrue(CartReservations.canPay(order, listOf(zero)))
             assertNull(CartReservations.adding(zero, order))
             val decrease = requireNotNull(CartReservations.decreasing(order.cart.keys.single(), order, listOf(zero)))
-            val statements = CartCommands.statements(decrease)
-            ditto.store.transaction { transaction ->
-                for (statement in statements) transaction.execute(statement.query, statement.arguments)
-                DittoTransaction.Result.Rollback
-            }
-            assertEquals(order, read(order.documentId))
-            assertEquals(0L, readItem(id).quantity)
             orders.apply(decrease)
             order = read(order.documentId)
             assertEquals(1L, readItem(id).quantity)

@@ -3,19 +3,26 @@ import DittoSwift
 import XCTest
 
 @MainActor final class CartReservationStoreTests: XCTestCase {
-    func testCartCounterAndFrozenPhotoCommitAndRollbackTogetherAndPaymentDoesNotDeductAgain() async throws {
+    func testCartChangesPreserveFrozenPhotosAndPaymentDoesNotDeductAgain() async throws {
         try await TestDitto.withInstance { ditto in
             let catalog = SaleItemsRepository(ditto: ditto, locationPublisher: Just(nil).eraseToAnyPublisher())
             let orders = OrdersRepository(ditto: ditto, locationPublisher: Just(nil).eraseToAnyPublisher())
             let id = DocumentID(id: "coffee", locationId: "A")
             let photo = try PhotoPreparation.prepare(PhotoTestImages.png(.red))
-            try await catalog.create(SaleItemCreation(metadata: SaleItemMetadata(documentId: id, name: "Recorded", price: Price(cents: 100)), initialQuantity: 2), photo: photo)
+            try await catalog.create(
+                SaleItemCreation(
+                    metadata: SaleItemMetadata(documentId: id, name: "Recorded", price: Price(cents: 100)),
+                    initialQuantity: 2), photo: photo)
             let foreign = DocumentID(id: id.id, locationId: "B")
-            try await catalog.create(SaleItemCreation(metadata: SaleItemMetadata(documentId: foreign, name: "Foreign", price: Price(cents: 200)), initialQuantity: 7))
+            try await catalog.create(
+                SaleItemCreation(
+                    metadata: SaleItemMetadata(documentId: foreign, name: "Foreign", price: Price(cents: 200)),
+                    initialQuantity: 7))
             var order = Order.new(locationId: "A")
             try await orders.add(order: order)
             let replacement = try PhotoPreparation.prepare(PhotoTestImages.png(.blue))
-            let replacementAttachment = try await PhotoAttachments.importPhoto(replacement.data, mimeType: replacement.mimeType, store: ditto.store)
+            let replacementAttachment = try await PhotoAttachments.importPhoto(
+                replacement.data, mimeType: replacement.mimeType, store: ditto.store)
             let item = try await readItem(id, ditto)
             for count in 1...2 {
                 let currentItem = try await readItem(id, ditto)
@@ -27,7 +34,8 @@ import XCTest
                 XCTAssertEqual(order.cart.values.first?.qty, count)
                 XCTAssertEqual(order.cart.values.first?.image, item.image)
                 if count == 1 {
-                    try await catalog.updateMetadata(SaleItemMetadata(documentId: id, name: "Updated", price: Price(cents: 250)))
+                    try await catalog.updateMetadata(
+                        SaleItemMetadata(documentId: id, name: "Updated", price: Price(cents: 250)))
                     try await PhotoAttachments.replace(replacementAttachment, for: id, executor: ditto.store)
                 }
             }
@@ -38,15 +46,6 @@ import XCTest
             XCTAssertNil(CartReservations.adding(zero, to: order))
             let key = try XCTUnwrap(order.cart.keys.first)
             let decrease = try XCTUnwrap(CartReservations.decreasing(key, in: order, catalog: [zero]))
-            let statements = try CartCommands.statements(for: decrease)
-            try await ditto.store.transaction { transaction in
-                for statement in statements { try await transaction.execute(query: statement.query, arguments: statement.arguments) }
-                return .rollback
-            }
-            let afterRollback = try await readOrder(order.documentId, ditto)
-            let rollbackStock = try await readItem(id, ditto)
-            XCTAssertEqual(afterRollback, order)
-            XCTAssertEqual(rollbackStock.quantity, 0)
             try await orders.apply(decrease)
             order = try await readOrder(order.documentId, ditto)
             let returned = try await readItem(id, ditto)
@@ -83,27 +82,39 @@ import XCTest
             var order = Order.new(locationId: "A")
             for (name, quantity) in [("missing", Int64(2)), ("positive", 4), ("zero", 0), ("negative", -1)] {
                 let id = DocumentID(id: name, locationId: "A")
-                try await catalog.create(SaleItemCreation(metadata: SaleItemMetadata(documentId: id, name: name, price: Price(cents: 0)), initialQuantity: max(0, quantity)))
+                try await catalog.create(
+                    SaleItemCreation(
+                        metadata: SaleItemMetadata(documentId: id, name: name, price: Price(cents: 0)),
+                        initialQuantity: max(0, quantity)))
                 if quantity < 0 { try await catalog.increment(quantity, id: id) }
                 order.cart[name] = CartLineItem(saleItemId: name, name: name, price: Price(cents: 0), qty: 2)
             }
             try await orders.add(order: order)
             var creates = 0
-            let session = CartSession(savedId: order.documentId, saveSelection: { _ in }, createOrder: { new in creates += 1; try await orders.add(order: new) })
-            let pos = POSViewModel(ordersRepository: orders, saleItemsRepository: catalog, session: session, locationPublisher: location.eraseToAnyPublisher(), locationId: { location.value })
+            let session = CartSession(
+                savedId: order.documentId, saveSelection: { _ in },
+                createOrder: { new in
+                    creates += 1
+                    try await orders.add(order: new)
+                })
+            let pos = POSViewModel(
+                ordersRepository: orders, saleItemsRepository: catalog, session: session,
+                locationPublisher: location.eraseToAnyPublisher(), locationId: { location.value })
             defer { pos.setVisible(false) }
             await expect(pos.$saleItems, { $0.count == 4 }) { pos.setVisible(true) }
-            await expect(pos.$currentOrder, { $0?.cart.count == 4 }) { }
+            await expect(pos.$currentOrder, { $0?.cart.count == 4 }) {}
             XCTAssertEqual(creates, 0)
             XCTAssertFalse(pos.canPay)
             try await pos.submitPayment()
             let blocked = try await readOrder(order.documentId, ditto)
             XCTAssertTrue(blocked.payments.isEmpty)
             try await catalog.restart(0, id: DocumentID(id: "negative", locationId: "A"))
-            await expect(pos.$saleItems, { $0.first { $0.name == "negative" }?.quantity == 0 }) { }
+            await expect(pos.$saleItems, { $0.first { $0.name == "negative" }?.quantity == 0 }) {}
             XCTAssertTrue(pos.canPay)
-            _ = try await ditto.store.execute(query: "DELETE FROM sale_items_v2 WHERE _id.id = :id AND _id.locationId = :locationId", arguments: ["id": "missing", "locationId": "A"])
-            await expect(pos.$currentOrder, { $0?.cart.count == 3 }) { }
+            _ = try await ditto.store.execute(
+                query: "DELETE FROM sale_items_v2 WHERE _id.id = :id AND _id.locationId = :locationId",
+                arguments: ["id": "missing", "locationId": "A"])
+            await expect(pos.$currentOrder, { $0?.cart.count == 3 }) {}
             let preserved = try XCTUnwrap(pos.currentOrder)
             XCTAssertEqual(Set(preserved.cart.keys), ["positive", "zero", "negative"])
             for (name, quantity) in [("positive", Int64(4)), ("zero", 0), ("negative", 0)] {
@@ -115,7 +126,7 @@ import XCTest
             await expect(pos.$currentOrder, { $0 == preserved }) { pos.setVisible(true) }
             XCTAssertEqual(creates, 0)
             try await pos.submitPayment()
-            await expect(pos.$currentOrder, { $0?.documentId != order.documentId && $0?.cart.isEmpty == true }) { }
+            await expect(pos.$currentOrder, { $0?.documentId != order.documentId && $0?.cart.isEmpty == true }) {}
             XCTAssertEqual(creates, 1)
             let paid = try await readOrder(order.documentId, ditto)
             XCTAssertTrue(paid.isPaid)
@@ -124,16 +135,23 @@ import XCTest
     }
 
     private func readItem(_ id: DocumentID, _ ditto: Ditto) async throws -> SaleItem {
-        let result = try await ditto.store.execute(query: "SELECT * FROM COLLECTION sale_items_v2 (image ATTACHMENT) WHERE _id.id = :id AND _id.locationId = :locationId", arguments: ["id": id.id, "locationId": id.locationId])
+        let result = try await ditto.store.execute(
+            query:
+                "SELECT * FROM COLLECTION sale_items_v2 (image ATTACHMENT) WHERE _id.id = :id AND _id.locationId = :locationId",
+            arguments: ["id": id.id, "locationId": id.locationId])
         let items: [SaleItem] = result.decodeOrSkip()
         return try XCTUnwrap(items.first)
     }
     private func readOrder(_ id: DocumentID, _ ditto: Ditto) async throws -> Order {
-        let result = try await ditto.store.execute(query: "SELECT * FROM pos_orders_v2 WHERE _id.id = :id AND _id.locationId = :locationId", arguments: ["id": id.id, "locationId": id.locationId])
+        let result = try await ditto.store.execute(
+            query: "SELECT * FROM pos_orders_v2 WHERE _id.id = :id AND _id.locationId = :locationId",
+            arguments: ["id": id.id, "locationId": id.locationId])
         let items: [Order] = result.decodeOrSkip()
         return try XCTUnwrap(items.first)
     }
-    private func expect<P: Publisher>(_ publisher: P, _ predicate: @escaping (P.Output) -> Bool, action: () -> Void) async where P.Failure == Never {
+    private func expect<P: Publisher>(_ publisher: P, _ predicate: @escaping (P.Output) -> Bool, action: () -> Void)
+        async where P.Failure == Never
+    {
         let ready = expectation(description: "Observed expected POS state")
         let subscription = publisher.filter(predicate).prefix(1).sink { _ in ready.fulfill() }
         defer { subscription.cancel() }

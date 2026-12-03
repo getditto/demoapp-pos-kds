@@ -1,10 +1,12 @@
 package live.ditto.pos.core.data.orders
 
 import com.ditto.kotlin.DittoStore
+import com.ditto.kotlin.DittoTransaction
 import live.ditto.pos.core.data.CartLineItem
 import live.ditto.pos.core.data.DocumentID
 import live.ditto.pos.core.data.OrderStatus
 import live.ditto.pos.core.data.Payment
+import live.ditto.pos.core.data.SaleItem
 import live.ditto.pos.core.data.StatusLogDerivation
 import live.ditto.pos.core.data.dittoJsonString
 import live.ditto.pos.core.data.quoteDqlIdentifier
@@ -39,6 +41,52 @@ object OrderCommands {
         """.trimIndent()
     }
 
+    suspend fun apply(change: CartChange, store: DittoStore) {
+        val id = change.orderId
+        val assignments = mutableListOf<String>()
+        val arguments = mutableMapOf<String, Any>("id" to id.id, "locationId" to id.locationId)
+        change.updatedLines.entries.forEachIndexed { index, (lineId, line) ->
+            val parameter = "line$index"
+            assignments += "cart.${quoteDqlIdentifier(lineId)} = deserialize_json(:$parameter)"
+            arguments[parameter] = line.dittoJsonString()
+        }
+        change.status?.let { status ->
+            val (timestamp, value) = StatusLogDerivation.entry(status)
+            assignments += "status_log.${quoteDqlIdentifier(timestamp)} = :status"
+            arguments["status"] = value
+        }
+        val removedPaths = change.removedLines.joinToString(", ") { "cart.${quoteDqlIdentifier(it)}" }
+        if (assignments.isEmpty() && removedPaths.isEmpty()) return
+        val setClause = if (assignments.isEmpty()) "" else "SET ${assignments.joinToString(",\n    ")}"
+        val unsetClause = if (removedPaths.isEmpty()) "" else "UNSET $removedPaths"
+        val orderQuery = """
+            UPDATE ${photoCollection(change.updatedLines)}
+            $setClause
+            $unsetClause
+            WHERE _id.id = :id AND _id.locationId = :locationId
+        """.trimIndent()
+        val stockDeltas = change.stockDeltas.filterValues { it != 0L }
+        if (stockDeltas.isEmpty()) {
+            store.execute(orderQuery, arguments)
+            return
+        }
+        // Stock and cart edits must become visible together on this device.
+        // https://docs.ditto.live/sdk/latest/crud/transactions
+        store.transaction { transaction ->
+            transaction.execute(orderQuery, arguments)
+            for ((itemId, delta) in stockDeltas) {
+                transaction.execute(
+                    """
+                    UPDATE ${SaleItem.COLLECTION_NAME} APPLY quantity INCREMENT BY :delta
+                    WHERE _id.id = :id AND _id.locationId = :locationId
+                    """.trimIndent(),
+                    mapOf("delta" to delta, "id" to itemId.id, "locationId" to itemId.locationId)
+                )
+            }
+            DittoTransaction.Result.Commit()
+        }
+    }
+
     suspend fun addPayment(payment: Payment, paymentId: String, id: DocumentID, store: DittoStore) {
         store.execute(
             """
@@ -63,4 +111,5 @@ object OrderCommands {
             mapOf("status" to value, "id" to id.id, "locationId" to id.locationId)
         )
     }
+
 }

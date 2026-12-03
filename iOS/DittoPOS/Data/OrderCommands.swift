@@ -28,7 +28,55 @@ enum OrderCommands {
             """
     }
 
-    static func addPayment(_ payment: Payment, paymentId: String, to id: DocumentID, executor: any DittoQueryExecuting & Sendable) async throws {
+    static func apply(_ change: CartChange, store: DittoStore) async throws {
+        let id = change.orderId
+        var assignments: [String] = []
+        var arguments: [String: any Sendable] = ["id": id.id, "locationId": id.locationId]
+        for (index, entry) in change.updatedLines.enumerated() {
+            let parameter = "line\(index)"
+            assignments.append("cart.\(quoteDQLIdentifier(entry.key)) = deserialize_json(:\(parameter))")
+            arguments[parameter] = try entry.value.dittoJSONString()
+        }
+        if let status = change.status {
+            let entry = StatusLogDerivation.entry(status)
+            assignments.append("status_log.\(quoteDQLIdentifier(entry.timestamp)) = :status")
+            arguments["status"] = entry.status
+        }
+        let removedPaths = change.removedLines.map { "cart.\(quoteDQLIdentifier($0))" }.joined(separator: ", ")
+        guard !assignments.isEmpty || !removedPaths.isEmpty else { return }
+        let setClause = assignments.isEmpty ? "" : "SET \(assignments.joined(separator: ",\n    "))"
+        let unsetClause = removedPaths.isEmpty ? "" : "UNSET \(removedPaths)"
+        let orderQuery = """
+            UPDATE \(photoCollection(change.updatedLines))
+            \(setClause)
+            \(unsetClause)
+            WHERE _id.id = :id AND _id.locationId = :locationId
+            """
+        let orderArguments = arguments
+        let stockDeltas = change.stockDeltas.filter { $0.value != 0 }
+        guard !stockDeltas.isEmpty else {
+            try await store.execute(query: orderQuery, arguments: orderArguments)
+            return
+        }
+        // Stock and cart edits must become visible together on this device.
+        // https://docs.ditto.live/sdk/latest/crud/transactions
+        try await store.transaction { transaction in
+            try await transaction.execute(query: orderQuery, arguments: orderArguments)
+            for (itemId, delta) in stockDeltas {
+                try await transaction.execute(
+                    query: """
+                        UPDATE \(SaleItem.collectionName) APPLY quantity INCREMENT BY :delta
+                        WHERE _id.id = :id AND _id.locationId = :locationId
+                        """,
+                    arguments: ["delta": delta, "id": itemId.id, "locationId": itemId.locationId])
+            }
+            return .commit
+        }
+    }
+
+    static func addPayment(
+        _ payment: Payment, paymentId: String, to id: DocumentID, executor: any DittoQueryExecuting & Sendable
+    ) async throws {
         try await executor.execute(
             query: """
                 UPDATE \(Order.collectionName)
@@ -40,7 +88,9 @@ enum OrderCommands {
         )
     }
 
-    static func updateStatus(_ status: OrderStatus, of id: DocumentID, at date: Date = Date(), executor: any DittoQueryExecuting & Sendable) async throws {
+    static func updateStatus(
+        _ status: OrderStatus, of id: DocumentID, at date: Date = Date(), executor: any DittoQueryExecuting & Sendable
+    ) async throws {
         let entry = StatusLogDerivation.entry(status, at: date)
         try await executor.execute(
             query: """
@@ -52,4 +102,5 @@ enum OrderCommands {
             arguments: ["status": entry.status, "id": id.id, "locationId": id.locationId]
         )
     }
+
 }

@@ -182,8 +182,6 @@
 		FDB9F27AFE7E58F2734F21F6 /* ItemPhotoInput.swift in Sources */ = {isa = PBXBuildFile; fileRef = 98160AB008C444548709C013 /* ItemPhotoInput.swift */; };
 		4B0FC0E44ACBF6537E2B6B0E /* CartReservations.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3FB7D3CC847191296542845C; };
 		A152D393CF4933DBE2840ED5 /* CartReservations.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3FB7D3CC847191296542845C; };
-		62465BB16260248F58A96783 /* CartCommands.swift in Sources */ = {isa = PBXBuildFile; fileRef = 73D78C7C6869CE126D332A67; };
-		3F59589BBBA35C9658998251 /* CartCommands.swift in Sources */ = {isa = PBXBuildFile; fileRef = 73D78C7C6869CE126D332A67; };
 		1D4B7A26D67B338AFB16461B /* CartSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = DD9FFE8F56E807F0ADCBD8C4; };
 		7AB3F340B947E53BBBE8C0AA /* CartSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = DD9FFE8F56E807F0ADCBD8C4; };
 		6AAEC3879E9560CE3ECDE70E /* LocationSwitchModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 40B684F1FB66C2BBA9EE9699; };
@@ -295,7 +293,6 @@
 		5C2BA4B35B4821CF6F141128 /* PhotoCropView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DittoPOS/Photos/PhotoCropView.swift; sourceTree = SOURCE_ROOT; };
 		98160AB008C444548709C013 /* ItemPhotoInput.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DittoPOS/Photos/ItemPhotoInput.swift; sourceTree = SOURCE_ROOT; };
 		3FB7D3CC847191296542845C /* CartReservations.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DittoPOS/Data/CartReservations.swift; sourceTree = SOURCE_ROOT; };
-		73D78C7C6869CE126D332A67 /* CartCommands.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DittoPOS/Data/CartCommands.swift; sourceTree = SOURCE_ROOT; };
 		DD9FFE8F56E807F0ADCBD8C4 /* CartSession.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DittoPOS/POS/CartSession.swift; sourceTree = SOURCE_ROOT; };
 		40B684F1FB66C2BBA9EE9699 /* LocationSwitchModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DittoPOS/Locations/LocationSwitchModel.swift; sourceTree = SOURCE_ROOT; };
 /* End PBXFileReference section */
@@ -356,7 +353,6 @@
 			isa = PBXGroup;
 			children = (
 				3FB7D3CC847191296542845C /* CartReservations.swift */,
-				73D78C7C6869CE126D332A67 /* CartCommands.swift */,
 				DD9FFE8F56E807F0ADCBD8C4 /* CartSession.swift */,
 				40B684F1FB66C2BBA9EE9699 /* LocationSwitchModel.swift */,
 				14DECF142A3CCAB6005BC2AE /* POSViewModel.swift */,
@@ -827,7 +823,6 @@
 				C1330000000000000000B005 /* SettingsContent.swift in Sources */,
 				14DECF1B2A3D13CF005BC2AE /* POSGridView.swift in Sources */,
 				4B0FC0E44ACBF6537E2B6B0E /* CartReservations.swift in Sources */,
-				62465BB16260248F58A96783 /* CartCommands.swift in Sources */,
 				1D4B7A26D67B338AFB16461B /* CartSession.swift in Sources */,
 				6AAEC3879E9560CE3ECDE70E /* LocationSwitchModel.swift in Sources */,
 				14DECF152A3CCAB6005BC2AE /* POSViewModel.swift in Sources */,
@@ -874,7 +869,6 @@
 				C1340000000000000000D004 /* LocationsRepository.swift in Sources */,
 				C1340000000000000000D005 /* MainViewModel.swift in Sources */,
 				A152D393CF4933DBE2840ED5 /* CartReservations.swift in Sources */,
-				3F59589BBBA35C9658998251 /* CartCommands.swift in Sources */,
 				7AB3F340B947E53BBBE8C0AA /* CartSession.swift in Sources */,
 				C176B41AE6855143C0C81AB2 /* LocationSwitchModel.swift in Sources */,
 				C1340000000000000000D002 /* POSViewModel.swift in Sources */,

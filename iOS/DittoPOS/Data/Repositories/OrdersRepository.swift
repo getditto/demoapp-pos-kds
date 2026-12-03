@@ -126,7 +126,7 @@ import Foundation
     }
 
     func apply(_ change: CartChange) async throws {
-        try await CartCommands.apply(change, store: store)
+        try await OrderCommands.apply(change, store: store)
     }
 
     // MARK: Eviction
