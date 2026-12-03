@@ -33,48 +33,48 @@ object SaleItemCommands {
     suspend fun edit(edit: SaleItemEdit, image: PhotoAttachments.Change, store: DittoStore) {
         require(edit.quantity == null || edit.quantity >= 0) { "Quantity cannot be negative" }
         val metadata = edit.metadata
-        val identity = mapOf("id" to metadata.documentId.id, "locationId" to metadata.documentId.locationId)
+        val id = metadata.documentId
         val price = mapOf("amount" to metadata.price.amount, "currency" to metadata.price.currency.name.lowercase())
-        val statements = buildList<Pair<String, Map<String, Any?>>> {
-            add(
-                """
-                UPDATE ${SaleItem.COLLECTION_NAME} SET name = :name, price = :price
-                WHERE _id.id = :id AND _id.locationId = :locationId
-                """.trimIndent() to (identity + mapOf("name" to metadata.name, "price" to price))
-            )
+        val metadataQuery = """
+            UPDATE ${SaleItem.COLLECTION_NAME} SET name = :name, price = :price
+            WHERE _id.id = :id AND _id.locationId = :locationId
+        """.trimIndent()
+        val metadataArguments = mapOf("name" to metadata.name, "price" to price, "id" to id.id, "locationId" to id.locationId)
+        if (edit.quantity == null && image == PhotoAttachments.Change.Keep) {
+            store.execute(metadataQuery, metadataArguments)
+            return
+        }
+        // Only an intentional quantity edit restarts stock; metadata and photos leave it alone.
+        // https://docs.ditto.live/dql/types-and-definitions#counter-settable-counter
+        store.transaction { transaction ->
+            transaction.execute(metadataQuery, metadataArguments)
             when (image) {
                 PhotoAttachments.Change.Keep -> Unit
-                PhotoAttachments.Change.Remove -> add(
+                PhotoAttachments.Change.Remove -> transaction.execute(
                     """
                     UPDATE COLLECTION ${SaleItem.COLLECTION_NAME} (image ATTACHMENT) UNSET image
                     WHERE _id.id = :id AND _id.locationId = :locationId
-                    """.trimIndent() to identity
+                    """.trimIndent(),
+                    mapOf("id" to id.id, "locationId" to id.locationId)
                 )
-                is PhotoAttachments.Change.Replace -> add(
+                is PhotoAttachments.Change.Replace -> transaction.execute(
                     """
                     UPDATE COLLECTION ${SaleItem.COLLECTION_NAME} (image ATTACHMENT) SET image = :image
                     WHERE _id.id = :id AND _id.locationId = :locationId
-                    """.trimIndent() to (identity + ("image" to image.attachment))
+                    """.trimIndent(),
+                    mapOf("image" to image.attachment, "id" to id.id, "locationId" to id.locationId)
                 )
             }
             if (edit.quantity != null) {
-                add(
+                transaction.execute(
                     """
-                UPDATE ${SaleItem.COLLECTION_NAME} APPLY quantity RESTART WITH :quantity
-                WHERE _id.id = :id AND _id.locationId = :locationId
-                    """.trimIndent() to (identity + ("quantity" to edit.quantity))
+                    UPDATE ${SaleItem.COLLECTION_NAME} APPLY quantity RESTART WITH :quantity
+                    WHERE _id.id = :id AND _id.locationId = :locationId
+                    """.trimIndent(),
+                    mapOf("quantity" to edit.quantity, "id" to id.id, "locationId" to id.locationId)
                 )
             }
-        }
-        if (statements.size == 1) {
-            store.execute(statements.single().first, statements.single().second)
-        } else {
-            // Only an intentional quantity edit restarts stock; metadata and photos leave it alone.
-            // https://docs.ditto.live/dql/types-and-definitions#counter-settable-counter
-            store.transaction { transaction ->
-                for ((query, arguments) in statements) transaction.execute(query, arguments)
-                DittoTransaction.Result.Commit()
-            }
+            DittoTransaction.Result.Commit()
         }
     }
 
