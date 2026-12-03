@@ -44,8 +44,17 @@ import XCTest
             XCTAssertEqual(replaced.quantity, -2)
             XCTAssertNotNil(replaced.image)
             XCTAssertNotEqual(replaced.image, original.image)
-            let absolute = ItemEditModel(
+            let replacementAndQuantity = ItemEditModel(
                 item: replaced, currentLocation: { "A" }, save: catalog.edit, delete: catalog.delete)
+            replacementAndQuantity.draft.quantity = "6"
+            replacementAndQuantity.draft.photo.select(try PhotoPreparation.prepare(PhotoTestImages.png(.green)))
+            let savedBoth = try await replacementAndQuantity.submit()
+            XCTAssertTrue(savedBoth)
+            let combined = try await item(id, ditto)
+            XCTAssertEqual(combined.quantity, 6)
+            XCTAssertNotEqual(combined.image, replaced.image)
+            let absolute = ItemEditModel(
+                item: combined, currentLocation: { "A" }, save: catalog.edit, delete: catalog.delete)
             absolute.draft.quantity = "0"
             absolute.draft.photo.remove()
             try await catalog.increment(5, id: id)

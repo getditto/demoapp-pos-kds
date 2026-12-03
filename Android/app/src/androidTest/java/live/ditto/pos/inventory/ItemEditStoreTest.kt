@@ -72,7 +72,14 @@ class ItemEditStoreTest {
             assertEquals(-2L, replaced.quantity)
             assertNotNull(replaced.image)
             assertNotEquals(original.image, replaced.image)
-            val absolute = ItemEditModel(replaced, { "A" }, catalog::edit, catalog::delete)
+            val replacementAndQuantity = ItemEditModel(replaced, { "A" }, catalog::edit, catalog::delete)
+            val green = PhotoPreparation.prepare(PhotoTestImages.png(Color.GREEN))
+            replacementAndQuantity.update { it.copy(quantity = "6", quantityWasEdited = true, photo = it.photo.select(green)) }
+            assertTrue(replacementAndQuantity.submit())
+            val combined = item(id)
+            assertEquals(6L, combined.quantity)
+            assertNotEquals(replaced.image, combined.image)
+            val absolute = ItemEditModel(combined, { "A" }, catalog::edit, catalog::delete)
             absolute.update { it.copy(quantity = "0", quantityWasEdited = true, photo = it.photo.remove()) }
             catalog.increment(5, id)
             assertEquals("0", absolute.state.value.draft.quantity)

@@ -2,7 +2,6 @@ package live.ditto.pos.core.data
 
 import com.ditto.kotlin.DittoAttachment
 import com.ditto.kotlin.DittoStore
-import com.ditto.kotlin.DittoTransaction
 import live.ditto.pos.core.data.images.PhotoAttachments
 
 object SaleItemCommands {
@@ -35,47 +34,34 @@ object SaleItemCommands {
         val metadata = edit.metadata
         val id = metadata.documentId
         val price = mapOf("amount" to metadata.price.amount, "currency" to metadata.price.currency.name.lowercase())
-        val metadataQuery = """
-            UPDATE ${SaleItem.COLLECTION_NAME} SET name = :name, price = :price
-            WHERE _id.id = :id AND _id.locationId = :locationId
-        """.trimIndent()
-        val metadataArguments = mapOf("name" to metadata.name, "price" to price, "id" to id.id, "locationId" to id.locationId)
-        if (edit.quantity == null && image == PhotoAttachments.Change.Keep) {
-            store.execute(metadataQuery, metadataArguments)
-            return
-        }
+        val arguments = mutableMapOf<String, Any>("name" to metadata.name, "price" to price, "id" to id.id, "locationId" to id.locationId)
         // Only an intentional quantity edit restarts stock; metadata and photos leave it alone.
         // https://docs.ditto.live/dql/types-and-definitions#counter-settable-counter
-        store.transaction { transaction ->
-            transaction.execute(metadataQuery, metadataArguments)
-            when (image) {
-                PhotoAttachments.Change.Keep -> Unit
-                PhotoAttachments.Change.Remove -> transaction.execute(
-                    """
-                    UPDATE COLLECTION ${SaleItem.COLLECTION_NAME} (image ATTACHMENT) UNSET image
-                    WHERE _id.id = :id AND _id.locationId = :locationId
-                    """.trimIndent(),
-                    mapOf("id" to id.id, "locationId" to id.locationId)
-                )
-                is PhotoAttachments.Change.Replace -> transaction.execute(
-                    """
-                    UPDATE COLLECTION ${SaleItem.COLLECTION_NAME} (image ATTACHMENT) SET image = :image
-                    WHERE _id.id = :id AND _id.locationId = :locationId
-                    """.trimIndent(),
-                    mapOf("image" to image.attachment, "id" to id.id, "locationId" to id.locationId)
-                )
-            }
-            if (edit.quantity != null) {
-                transaction.execute(
-                    """
-                    UPDATE ${SaleItem.COLLECTION_NAME} APPLY quantity RESTART WITH :quantity
-                    WHERE _id.id = :id AND _id.locationId = :locationId
-                    """.trimIndent(),
-                    mapOf("quantity" to edit.quantity, "id" to id.id, "locationId" to id.locationId)
-                )
-            }
-            DittoTransaction.Result.Commit()
+        var restart = ""
+        if (edit.quantity != null) {
+            restart = "APPLY quantity RESTART WITH :quantity"
+            arguments["quantity"] = edit.quantity
         }
+        var assignments = "name = :name, price = :price"
+        var removal = ""
+        when (image) {
+            PhotoAttachments.Change.Keep -> Unit
+            PhotoAttachments.Change.Remove -> removal = "UNSET image"
+            is PhotoAttachments.Change.Replace -> {
+                assignments += ", image = :image"
+                arguments["image"] = image.attachment
+            }
+        }
+        store.execute(
+            """
+            UPDATE COLLECTION ${SaleItem.COLLECTION_NAME} (image ATTACHMENT)
+            $restart
+            SET $assignments
+            $removal
+            WHERE _id.id = :id AND _id.locationId = :locationId
+            """.trimIndent(),
+            arguments
+        )
     }
 
     suspend fun delete(id: DocumentID, store: DittoStore) {

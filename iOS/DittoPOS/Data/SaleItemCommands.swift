@@ -33,48 +33,34 @@ enum SaleItemCommands {
         let price: [String: any Sendable] = [
             "amount": metadata.price.amount, "currency": metadata.price.currency.rawValue,
         ]
-        let metadataQuery = """
-            UPDATE \(SaleItem.collectionName) SET name = :name, price = :price
-            WHERE _id.id = :id AND _id.locationId = :locationId
-            """
-        let metadataArguments: [String: any Sendable] = [
+        var arguments: [String: Any] = [
             "name": metadata.name, "price": price, "id": id.id, "locationId": id.locationId,
         ]
-        if edit.quantity == nil, case .keep = image {
-            try await store.execute(query: metadataQuery, arguments: metadataArguments)
-            return
-        }
         // Only an intentional quantity edit restarts stock; metadata and photos leave it alone.
         // https://docs.ditto.live/dql/types-and-definitions#counter-settable-counter
-        try await store.transaction { transaction in
-            try await transaction.execute(query: metadataQuery, arguments: metadataArguments)
-            switch image {
-            case .keep: break
-            case .remove:
-                try await transaction.execute(
-                    query: """
-                        UPDATE COLLECTION \(SaleItem.collectionName) (image ATTACHMENT) UNSET image
-                        WHERE _id.id = :id AND _id.locationId = :locationId
-                        """,
-                    arguments: ["id": id.id, "locationId": id.locationId])
-            case .replace(let attachment):
-                try await transaction.execute(
-                    query: """
-                        UPDATE COLLECTION \(SaleItem.collectionName) (image ATTACHMENT) SET image = :image
-                        WHERE _id.id = :id AND _id.locationId = :locationId
-                        """,
-                    arguments: ["image": attachment, "id": id.id, "locationId": id.locationId])
-            }
-            if let quantity = edit.quantity {
-                try await transaction.execute(
-                    query: """
-                        UPDATE \(SaleItem.collectionName) APPLY quantity RESTART WITH :quantity
-                        WHERE _id.id = :id AND _id.locationId = :locationId
-                        """,
-                    arguments: ["quantity": quantity, "id": id.id, "locationId": id.locationId])
-            }
-            return .commit
+        var restart = ""
+        if let quantity = edit.quantity {
+            restart = "APPLY quantity RESTART WITH :quantity"
+            arguments["quantity"] = quantity
         }
+        var assignments = "name = :name, price = :price"
+        var removal = ""
+        switch image {
+        case .keep: break
+        case .remove: removal = "UNSET image"
+        case .replace(let attachment):
+            assignments += ", image = :image"
+            arguments["image"] = attachment
+        }
+        try await store.execute(
+            query: """
+                UPDATE COLLECTION \(SaleItem.collectionName) (image ATTACHMENT)
+                \(restart)
+                SET \(assignments)
+                \(removal)
+                WHERE _id.id = :id AND _id.locationId = :locationId
+                """,
+            arguments: arguments)
     }
 
     static func delete(_ id: DocumentID, store: DittoStore) async throws {
