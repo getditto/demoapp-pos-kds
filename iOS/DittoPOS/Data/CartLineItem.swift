@@ -50,16 +50,5 @@ struct CartLineItem: Codable, Hashable, Equatable, Sendable {
         )
     }
 
-    // Photo references use the explicitly typed binding in OrderCommands.
-    func encode(to encoder: Encoder) throws {
-        var values = encoder.container(keyedBy: CodingKeys.self)
-        try values.encode(saleItemId, forKey: .saleItemId)
-        try values.encode(name, forKey: .name)
-        try values.encodeIfPresent(imageName, forKey: .imageName)
-        try values.encode(price, forKey: .price)
-        try values.encode(qty, forKey: .qty)
-        try values.encode(createdAt, forKey: .createdAt)
-    }
-
     static func newLineItemId() -> String { UUID().uuidString }
 }

@@ -61,7 +61,7 @@ import XCTest
             let attachment = try await PhotoAttachments.importPhoto(data, mimeType: "image/png", store: ditto.store)
             let old = try XCTUnwrap(order.cart.values.first)
             let line = CartLineItem(saleItemId: old.saleItemId, name: old.name, imageName: old.imageName, price: old.price, qty: old.qty, createdAt: old.createdAt, image: PhotoAttachments.reference(to: attachment))
-            order.cart = ["line`photo": line]
+            order.cart = ["line`photo": line, "another-photo": line, "no-photo": old]
             let other = Order(documentId: DocumentID(id: order.documentId.id, locationId: "B"), cart: order.cart, payments: order.payments, statusLog: order.statusLog, createdAt: order.createdAt)
             try await OrderCommands.upsert(order, store: ditto.store)
             try await OrderCommands.upsert(other, store: ditto.store)

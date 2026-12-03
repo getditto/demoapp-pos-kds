@@ -1,7 +1,7 @@
 package live.ditto.pos.core.data.orders
 
 import com.ditto.kotlin.DittoStore
-import com.ditto.kotlin.DittoTransaction
+import live.ditto.pos.core.data.CartLineItem
 import live.ditto.pos.core.data.DocumentID
 import live.ditto.pos.core.data.OrderStatus
 import live.ditto.pos.core.data.Payment
@@ -13,38 +13,26 @@ import kotlin.time.Instant
 
 object OrderCommands {
     suspend fun upsert(order: Order, store: DittoStore) {
-        val metadata = order.copy(cart = order.cart.mapValues { it.value.copy(image = null) })
-        val insertQuery = "INSERT INTO pos_orders DOCUMENTS (deserialize_json(:json)) ON ID CONFLICT DO UPDATE_LOCAL_DIFF"
-        val insertArguments = mapOf("json" to metadata.dittoJsonString())
-        val photoUpdates = order.cart.toSortedMap().mapNotNull { (lineItemId, item) ->
-            val image = item.image ?: return@mapNotNull null
-            val line = quoteDqlIdentifier(lineItemId)
-            // Even with strict mode off, DQL needs parent MAPs to declare a nested ATTACHMENT.
-            // https://docs.ditto.live/dql/types-and-definitions
-            val query = """
-                UPDATE COLLECTION pos_orders (
-                    cart MAP(
-                        $line MAP(
-                            image ATTACHMENT
-                        )
-                    )
+        store.execute(
+            "INSERT INTO ${photoCollection(order.cart)} DOCUMENTS (deserialize_json(:json)) ON ID CONFLICT DO UPDATE_LOCAL_DIFF",
+            mapOf("json" to order.dittoJsonString())
+        )
+    }
+
+    private fun photoCollection(lines: Map<String, CartLineItem>): String {
+        val photos = lines.mapNotNull { (lineId, line) ->
+            if (line.image == null) null else "${quoteDqlIdentifier(lineId)} MAP(image ATTACHMENT)"
+        }
+        if (photos.isEmpty()) return "pos_orders"
+        // Even with strict mode off, DQL needs parent MAPs to declare a nested ATTACHMENT.
+        // https://docs.ditto.live/dql/types-and-definitions
+        return """
+            COLLECTION pos_orders (
+                cart MAP(
+                    ${photos.joinToString(",\n                    ")}
                 )
-                SET cart.$line.image = :image
-                WHERE _id.id = :id
-                    AND _id.locationId = :locationId
-            """.trimIndent()
-            val arguments = mapOf("image" to image.token(), "id" to order.documentId.id, "locationId" to order.documentId.locationId)
-            query to arguments
-        }
-        // The metadata and typed photo references become visible together.
-        // https://docs.ditto.live/sdk/latest/crud/transactions
-        store.transaction { transaction ->
-            transaction.execute(insertQuery, insertArguments)
-            for ((query, arguments) in photoUpdates) {
-                transaction.execute(query, arguments)
-            }
-            DittoTransaction.Result.Commit()
-        }
+            )
+        """.trimIndent()
     }
 
     suspend fun addPayment(payment: Payment, paymentId: String, id: DocumentID, store: DittoStore) {

@@ -73,7 +73,7 @@ class OrderPhotosTest {
             PhotoAttachments.importPhoto(data, "image/png", ditto.store).use { attachment ->
                 val fixture = TestDitto.fixture()
                 val line = fixture.cart.values.first().copy(image = PhotoAttachments.reference(attachment))
-                val order = fixture.copy(cart = mapOf("line`photo" to line))
+                val order = fixture.copy(cart = mapOf("line`photo" to line, "another-photo" to line, "no-photo" to line.copy(image = null)))
                 val other = order.copy(documentId = order.documentId.copy(locationId = "B"))
                 val orders = repository()
                 orders.upsert(order)

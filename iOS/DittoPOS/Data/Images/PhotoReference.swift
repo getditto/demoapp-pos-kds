@@ -1,6 +1,6 @@
 import Foundation
 
-struct PhotoReference: Decodable, Hashable, Sendable {
+struct PhotoReference: Codable, Hashable, Sendable {
     let id: String
     let len: UInt64
     let metadata: [String: String]

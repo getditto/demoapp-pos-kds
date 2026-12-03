@@ -3,37 +3,25 @@ import Foundation
 
 enum OrderCommands {
     static func upsert(_ order: Order, store: DittoStore) async throws {
-        let insertQuery = "INSERT INTO pos_orders DOCUMENTS (deserialize_json(:json)) ON ID CONFLICT DO UPDATE_LOCAL_DIFF"
-        let insertArguments = ["json": try order.dittoJSONString()]
-        let photoUpdates: [(query: String, arguments: [String: any Sendable])] = order.cart.sorted(by: { $0.key < $1.key }).compactMap { lineItemId, item in
-            guard let image = item.image else { return nil }
-            let line = quoteDQLIdentifier(lineItemId)
-            // Even with strict mode off, DQL needs parent MAPs to declare a nested ATTACHMENT.
-            // https://docs.ditto.live/dql/types-and-definitions
-            let query = """
-                UPDATE COLLECTION pos_orders (
-                    cart MAP(
-                        \(line) MAP(
-                            image ATTACHMENT
-                        )
-                    )
+        try await store.execute(
+            query: "INSERT INTO \(photoCollection(order.cart)) DOCUMENTS (deserialize_json(:json)) ON ID CONFLICT DO UPDATE_LOCAL_DIFF",
+            arguments: ["json": try order.dittoJSONString()])
+    }
+
+    private static func photoCollection(_ lines: [String: CartLineItem]) -> String {
+        let photos = lines.compactMap { lineId, line in
+            line.image == nil ? nil : "\(quoteDQLIdentifier(lineId)) MAP(image ATTACHMENT)"
+        }
+        guard !photos.isEmpty else { return "pos_orders" }
+        // Even with strict mode off, DQL needs parent MAPs to declare a nested ATTACHMENT.
+        // https://docs.ditto.live/dql/types-and-definitions
+        return """
+            COLLECTION pos_orders (
+                cart MAP(
+                    \(photos.joined(separator: ",\n        "))
                 )
-                SET cart.\(line).image = :image
-                WHERE _id.id = :id
-                    AND _id.locationId = :locationId
-                """
-            let arguments: [String: any Sendable] = ["image": image.token, "id": order.documentId.id, "locationId": order.documentId.locationId]
-            return (query, arguments)
-        }
-        // The metadata and typed photo references become visible together.
-        // https://docs.ditto.live/sdk/latest/crud/transactions
-        try await store.transaction { transaction in
-            try await transaction.execute(query: insertQuery, arguments: insertArguments)
-            for (query, arguments) in photoUpdates {
-                try await transaction.execute(query: query, arguments: arguments)
-            }
-            return .commit
-        }
+            )
+            """
     }
 
     static func addPayment(_ payment: Payment, paymentId: String, to id: DocumentID, executor: any DittoQueryExecuting & Sendable) async throws {
