@@ -2,7 +2,9 @@
 
 ## Overview    
 
-The app is designed to work on both phones and tablets. There is *some* support for dark mode, but some UI elements may not appear correctly in terms of colors.
+The app adapts to phones and tablets. Phones use separate menu and cart pages;
+tablets show them side by side. Appearance follows the system by default, with a
+System/Light/Dark override in Settings.
 
 For support, please contact Ditto Support (<support@ditto.com>). 
 

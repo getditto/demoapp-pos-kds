@@ -23,6 +23,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
+import androidx.test.espresso.Espresso.closeSoftKeyboard
 import androidx.test.platform.app.InstrumentationRegistry
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -92,6 +93,8 @@ class AppearanceAndNavigationTest {
                 }
             }
             compose.onNodeWithText("Draft").performTextInput("retained")
+            closeSoftKeyboard()
+            compose.waitUntil(5000) { compose.onAllNodes(hasText("Settings") and hasClickAction()).fetchSemanticsNodes().isNotEmpty() }
             compose.onNode(hasText("Settings") and hasClickAction()).performClick()
             compose.onNodeWithText("Appearance").assertExists()
             compose.waitUntil { !isDark }
