@@ -22,8 +22,10 @@ import live.ditto.ditto_wrapper.DittoManager
 import live.ditto.pos.core.data.DocumentID
 import live.ditto.pos.core.data.OrderStatus
 import live.ditto.pos.core.data.Payment
-import live.ditto.pos.core.data.decodeOrSkip
+import live.ditto.pos.core.data.decode
 import live.ditto.pos.core.data.observeAsFlow
+import live.ditto.pos.core.data.orders.CartChange
+import live.ditto.pos.core.data.orders.CartReservations
 import live.ditto.pos.core.data.orders.KitchenOrders
 import live.ditto.pos.core.data.orders.Order
 import live.ditto.pos.core.data.orders.OrderCommands
@@ -109,11 +111,6 @@ class OrdersRepository internal constructor(
         OrderCommands.updateStatus(status, id, ditto.store)
     }
 
-    suspend fun findOrder(id: DocumentID): Order? =
-        ditto.store.execute(CURRENT_ORDER_QUERY, mapOf("id" to id.id, "locationId" to id.locationId)) {
-            it.decodeOrSkip<Order>().firstOrNull()
-        }
-
     fun observeHistoryPage(locationId: String, pageIndex: Int): Flow<List<Order>> = observeOrders(
         OrdersHistoryQuery.PAGE,
         mapOf("locationId" to locationId, "offset" to pageIndex * OrdersHistoryQuery.PAGE_SIZE)
@@ -132,11 +129,11 @@ class OrdersRepository internal constructor(
     private fun observeOrders(query: String, arguments: Map<String, Any>): Flow<List<Order>> =
         ditto.store.observeAsFlow(query, arguments)
 
-    suspend fun clearCart(order: Order) {
-        OrderCommands.clearCart(order, ditto.store)
+    suspend fun apply(change: CartChange) {
+        OrderCommands.apply(change, ditto.store)
     }
 
-    suspend fun runEvictionIfDue() {
+    suspend fun runEvictionIfDue(selectedCartId: DocumentID? = null) {
         val prefs = preferences()
         val eviction = OrderEviction(
             now = now,
@@ -150,6 +147,7 @@ class OrdersRepository internal constructor(
                     subscription?.close()
                     subscription = null
                     try {
+                        if (selectedCartId != null) cancelCartBeforeEviction(selectedCartId, cutoff)
                         ditto.store.execute(
                             "EVICT FROM ${Order.COLLECTION_NAME} WHERE createdAt <= :TTL",
                             mapOf("TTL" to cutoff)
@@ -164,11 +162,31 @@ class OrdersRepository internal constructor(
         eviction.runIfDue()
     }
 
+    private suspend fun cancelCartBeforeEviction(id: DocumentID, cutoff: String) {
+        // Other devices release their own carts; local copies must not return those units again.
+        val order = ditto.store.execute(
+            """
+            SELECT *
+            FROM ${Order.COLLECTION_NAME}
+            WHERE _id.id = :id
+                AND _id.locationId = :locationId
+                AND createdAt <= :cutoff
+            """.trimIndent(),
+            mapOf("id" to id.id, "locationId" to id.locationId, "cutoff" to cutoff)
+        ) { it.decode<Order>().firstOrNull() } ?: return
+        CartReservations.clearing(order, cancel = true)?.let { apply(it) }
+    }
+
     private fun startOfDayIso(instant: Instant): String =
         timeZone().let { zone -> instant.toLocalDateTime(zone).date.atStartOfDayIn(zone).toDittoIsoString() }
 
     companion object {
-        private const val CURRENT_ORDER_QUERY = "SELECT * FROM ${Order.COLLECTION_NAME} WHERE _id.id = :id AND _id.locationId = :locationId"
+        private const val CURRENT_ORDER_QUERY = """
+            SELECT *
+            FROM ${Order.COLLECTION_NAME}
+            WHERE _id.id = :id
+                AND _id.locationId = :locationId
+        """
         private const val EVICTION_PREFS = "ditto_pos_eviction"
         private const val LAST_EVICTION_KEY = "v2.lastEvictionAt"
     }

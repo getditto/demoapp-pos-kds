@@ -3,6 +3,7 @@ package live.ditto.ui
 import androidx.compose.ui.unit.dp
 
 object AppLayout {
+    const val DISABLED_OPACITY = 0.38f
     val smallGap = 4.dp
     val gap = 8.dp
     val mediumGap = 12.dp

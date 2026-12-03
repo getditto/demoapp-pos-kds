@@ -26,7 +26,7 @@ struct POSGridView: View {
                 ScrollView {
                     LazyVGrid(columns: layout.columns, spacing: AppLayout.mediumGap) {
                         ForEach(viewModel.saleItems, id: \.documentId) { item in
-                            SaleItemView(item: item, store: viewModel.photoStore) {
+                            SaleItemView(item: item, store: viewModel.photoStore, enabled: viewModel.canAdd(item.documentId)) {
                                 viewModel.addOrderItem(item)
                             }
                         }

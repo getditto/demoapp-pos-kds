@@ -11,6 +11,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import live.ditto.pos.core.data.DocumentID
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -27,6 +28,7 @@ class AppSettings internal constructor(
         private val Context.dataStore: DataStore<Preferences> by preferencesDataStore(name = DATA_STORE_NAME)
         private val locationIdKey = stringPreferencesKey("location_id")
         private val currentOrderId = stringPreferencesKey("current_order_id")
+        private val currentOrderLocation = stringPreferencesKey("current_order_location")
         private val appearanceKey = stringPreferencesKey("appearance")
     }
 
@@ -45,6 +47,25 @@ class AppSettings internal constructor(
 
     suspend fun setCurrentOrderId(orderId: String) {
         setPreferences(currentOrderId, orderId)
+    }
+
+    suspend fun selectedCart(): DocumentID? {
+        val preferences = store.data.first()
+        val id = preferences[currentOrderId]?.takeIf { it.isNotEmpty() } ?: return null
+        val location = preferences[currentOrderLocation] ?: preferences[locationIdKey] ?: return null
+        return DocumentID(id, location)
+    }
+
+    suspend fun setSelectedCart(id: DocumentID?) {
+        store.edit { preferences ->
+            if (id == null) {
+                preferences.remove(currentOrderId)
+                preferences.remove(currentOrderLocation)
+            } else {
+                preferences[currentOrderId] = id.id
+                preferences[currentOrderLocation] = id.locationId
+            }
+        }
     }
 
     fun appearanceFlow(): Flow<AppAppearance> = store.data

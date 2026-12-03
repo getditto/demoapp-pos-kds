@@ -8,7 +8,10 @@ data class OrderItemUiModel(
     val name: String,
     val price: String,
     val line: CartLineItem? = null,
-    val orderId: DocumentID? = null
+    val orderId: DocumentID? = null,
+    val lineId: String = "",
+    val shortage: String? = null,
+    val canIncrease: Boolean = false
 ) {
     val quantityLabel: String get() = "Quantity: ${line?.qty ?: 1}"
     val unitPriceLabel: String get() = "$price each"

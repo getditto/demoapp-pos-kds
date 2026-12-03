@@ -5,7 +5,7 @@ import androidx.compose.runtime.getValue
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
-import live.ditto.pos.core.presentation.composables.DemoLocationsList
+import live.ditto.pos.locations.LocationPickerScreen
 import live.ditto.pos.settings.AppAppearance
 import live.ditto.pos.settings.presentation.SettingsScreen
 
@@ -44,16 +44,14 @@ fun PosKdsNavHost(
             )
         }
         composable("settings/locations") {
-            DemoLocationsList(state.locations, onDemoLocationSelected = { location ->
-                val changed = location.id != state.currentLocationId
-                onLocation(location.id) {
-                    navHostController.popBackStack()
-                    if (changed) {
-                        navHostController.navigate(BottomNavItem.PointOfSale.route) {
-                            popUpTo(navHostController.graph.startDestinationId) { saveState = true }
-                            launchSingleTop = true
-                            restoreState = true
-                        }
+            LocationPickerScreen(state.locations, onLocation, onSelected = { id ->
+                val changed = id != state.currentLocationId
+                navHostController.popBackStack()
+                if (changed) {
+                    navHostController.navigate(BottomNavItem.PointOfSale.route) {
+                        popUpTo(navHostController.graph.startDestinationId) { saveState = true }
+                        launchSingleTop = true
+                        restoreState = true
                     }
                 }
             })

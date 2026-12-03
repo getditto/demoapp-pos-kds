@@ -12,6 +12,7 @@ import live.ditto.pos.core.data.demo.DemoSeeder
 import live.ditto.pos.core.data.repository.LocationsRepository
 import live.ditto.pos.core.data.repository.OrdersRepository
 import live.ditto.pos.core.data.repository.SaleItemsRepository
+import live.ditto.pos.settings.AppSettings
 import javax.inject.Inject
 
 @HiltAndroidApp
@@ -25,6 +26,8 @@ class DittoPOSApplication : Application() {
 
     @Inject lateinit var ordersRepository: OrdersRepository
 
+    @Inject lateinit var settings: AppSettings
+
     // Catalog sync must stay active independently of visible tabs.
     @Suppress("unused")
     @Inject
@@ -37,7 +40,7 @@ class DittoPOSApplication : Application() {
         locationsRepository.startSubscription()
         applicationScope.launch {
             DemoSeeder(dittoManager.requireDitto(), bundledPhotos).seedAll()
-            ordersRepository.runEvictionIfDue()
+            ordersRepository.runEvictionIfDue(selectedCartId = settings.selectedCart())
         }
     }
 }

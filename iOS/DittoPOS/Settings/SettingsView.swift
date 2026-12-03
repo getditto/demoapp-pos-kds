@@ -4,6 +4,8 @@ import AppUI
 import SwiftUI
 
 struct SettingsView: View {
+    @EnvironmentObject private var session: CartSession
+    @EnvironmentObject private var ordersRepository: OrdersRepository
     @EnvironmentObject private var appearance: AppearanceSettings
     @EnvironmentObject private var locationsRepository: LocationsRepository
     @State private var showsLocations = false
@@ -18,7 +20,7 @@ struct SettingsView: View {
                         sdkVersion: Ditto.version,
                         onLocation: { showsLocations = true }, onTools: { showsTools = true })
             .navigationDestination(isPresented: $showsLocations) {
-                LocationsView(locationsRepository: locationsRepository, onSelect: onSelectLocation)
+                LocationsView(locationsRepository: locationsRepository, ordersRepository: ordersRepository, session: session, onSelect: onSelectLocation)
             }
             .navigationDestination(isPresented: $showsTools) {
                 AllToolsMenu(ditto: DittoManager.shared.ditto)

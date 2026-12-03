@@ -11,8 +11,19 @@ import kotlinx.serialization.Serializable
 object OrdersHistoryQuery {
     const val PAGE_SIZE = 50
     private const val PREDICATE = "_id.locationId = :locationId AND object_length(cart) > 0"
-    const val PAGE = "SELECT * FROM ${Order.COLLECTION_NAME} WHERE $PREDICATE ORDER BY createdAt DESC LIMIT $PAGE_SIZE OFFSET :offset"
-    const val COUNT = "SELECT COUNT(*) AS total FROM ${Order.COLLECTION_NAME} WHERE $PREDICATE"
+    const val PAGE = """
+        SELECT *
+        FROM ${Order.COLLECTION_NAME}
+        WHERE $PREDICATE
+        ORDER BY createdAt DESC
+        LIMIT $PAGE_SIZE
+        OFFSET :offset
+    """
+    const val COUNT = """
+        SELECT COUNT(*) AS total
+        FROM ${Order.COLLECTION_NAME}
+        WHERE $PREDICATE
+    """
 
     @Serializable data class Count(val total: Int)
 }

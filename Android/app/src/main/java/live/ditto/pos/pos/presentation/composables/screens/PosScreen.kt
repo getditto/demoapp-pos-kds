@@ -21,6 +21,7 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.ditto.kotlin.DittoStore
+import live.ditto.pos.pos.CartAction
 import live.ditto.pos.pos.POSViewModel
 import live.ditto.pos.pos.PosUiState
 import live.ditto.pos.pos.presentation.composables.CurrentOrder
@@ -37,11 +38,11 @@ import live.ditto.ui.R
 @Composable
 fun PosScreen(showingCart: Boolean = false, onShowCart: (Boolean) -> Unit = {}, viewModel: POSViewModel = hiltViewModel()) {
     val state by viewModel.uiState.collectAsStateWithLifecycle(minActiveState = Lifecycle.State.RESUMED)
-    PosContent(state, showingCart, onShowCart, viewModel::addItemToCart, viewModel::payForOrder, viewModel::clearItems, viewModel.photoStore)
+    PosContent(state, showingCart, onShowCart, viewModel::addItemToCart, viewModel::payForOrder, viewModel::clearItems, viewModel.photoStore, viewModel::changeLine)
 }
 
 @Composable
-fun PosContent(state: PosUiState, showingCart: Boolean, onShowCart: (Boolean) -> Unit, onAdd: (SaleItemUiModel) -> Unit, onPay: () -> Unit, onClear: () -> Unit, photoStore: DittoStore? = null) {
+fun PosContent(state: PosUiState, showingCart: Boolean, onShowCart: (Boolean) -> Unit, onAdd: (SaleItemUiModel) -> Unit, onPay: () -> Unit, onClear: () -> Unit, photoStore: DittoStore? = null, onCartAction: (String, CartAction) -> Unit = { _, _ -> }) {
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val layout = PosLayout(maxWidth.value)
         BackHandler(showingCart && !layout.expanded) { onShowCart(false) }
@@ -50,10 +51,10 @@ fun PosContent(state: PosUiState, showingCart: Boolean, onShowCart: (Boolean) ->
             layout.expanded -> Row(Modifier.fillMaxSize().padding(horizontal = AppLayout.padding).padding(bottom = AppLayout.padding), horizontalArrangement = Arrangement.spacedBy(AppLayout.expandedPadding)) {
                 Menu(state, onAdd, photoStore, Modifier.weight(1f))
                 AppSurface(Modifier.fillMaxWidth(PosLayout.ORDER_FRACTION), contentPadding = androidx.compose.foundation.layout.PaddingValues()) {
-                    CurrentOrder(state, layout, onPay, onClear, photoStore)
+                    CurrentOrder(state, layout, onPay, onClear, photoStore, onCartAction)
                 }
             }
-            showingCart -> CurrentOrder(state, layout, onPay, onClear, photoStore)
+            showingCart -> CurrentOrder(state, layout, onPay, onClear, photoStore, onCartAction)
             else -> Column(Modifier.fillMaxSize().padding(AppLayout.padding), verticalArrangement = Arrangement.spacedBy(AppLayout.mediumGap)) {
                 Menu(state, onAdd, photoStore, Modifier.weight(1f))
                 AppButton(state.cartAction, { onShowCart(true) }, Modifier.fillMaxWidth().testTag("view-cart"), enabled = state.canOpenCart)

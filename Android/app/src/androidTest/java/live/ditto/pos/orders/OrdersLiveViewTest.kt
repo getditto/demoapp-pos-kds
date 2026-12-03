@@ -17,6 +17,7 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
 import live.ditto.pos.core.data.DocumentID
 import live.ditto.pos.core.data.TestDitto
+import live.ditto.pos.core.data.orders.CartReservations
 import live.ditto.pos.core.data.orders.OrdersHistory
 import live.ditto.pos.core.presentation.composables.screens.PosKdsShell
 import live.ditto.pos.core.presentation.viewmodel.AppState
@@ -34,7 +35,7 @@ class OrdersLiveViewTest {
         TestDitto.withInstance {
             val repository = repository()
             val fixture = TestDitto.fixture()
-            fun order(index: Int) = fixture.copy(documentId = DocumentID("%08d".format(index), "A"))
+            fun order(index: Int) = fixture.copy(documentId = DocumentID("%08d".format(index), "A"), payments = emptyMap())
             repeat(100) { insert(order(it)) }
             val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
             val history = OrdersHistory(scope, repository::observeHistoryPage, repository::observeHistoryCount)
@@ -69,7 +70,7 @@ class OrdersLiveViewTest {
                 compose.waitUntil { history.state.value.pageIndex == 2 && history.state.value.orders.size == 1 }
                 compose.onNodeWithText("Page 3 of 3").assertExists()
                 val last = history.state.value.orders.single()
-                repository.clearCart(last)
+                repository.apply(requireNotNull(CartReservations.clearing(last)))
                 compose.waitUntil { history.state.value.total == 100 && history.state.value.pageIndex == 1 && history.state.value.orders.size == 50 }
                 assertEquals(50, history.state.value.orders.size)
                 compose.onNodeWithText("Page 2 of 2").assertExists()

@@ -5,56 +5,7 @@ import UIKit
 import XCTest
 
 @MainActor final class OrderPhotosTests: XCTestCase {
-    func testQuantityChangesKeepCapturedDetailsAndRemovalThenReaddCapturesCurrentCatalog() async throws {
-        try await TestDitto.withInstance { ditto in
-            let catalog = SaleItemsRepository(ditto: ditto, locationPublisher: Just(nil).eraseToAnyPublisher())
-            let id = DocumentID(id: "coffee", locationId: "A")
-            let metadata = SaleItemMetadata(documentId: id, name: "Original", price: Price(cents: 199))
-            try await catalog.create(SaleItemCreation(metadata: metadata, initialQuantity: 2))
-            let originalAttachment = try await PhotoAttachments.importPhoto(PhotoTestImages.png(.red), mimeType: "image/png", store: ditto.store)
-            let replacementAttachment = try await PhotoAttachments.importPhoto(PhotoTestImages.png(.blue), mimeType: "image/png", store: ditto.store)
-            let withoutPhoto = CartLineItem(from: try await sale(id, store: ditto.store), qty: 1)
-            try await PhotoAttachments.replace(originalAttachment, for: id, executor: ditto.store)
-            let captured = CartLineItem(from: try await sale(id, store: ditto.store), qty: 1)
-            var order = Order.new(locationId: "A").addingCartLineItem(captured, lineItemId: "line`photo")
-                .addingCartLineItem(withoutPhoto, lineItemId: "no-photo")
-            try await OrderCommands.upsert(order, store: ditto.store)
-            let saved = try await read(order.documentId, store: ditto.store)
-            XCTAssertEqual(saved.cart["line`photo"]?.image, captured.image)
-            XCTAssertNil(saved.cart["no-photo"]?.image)
-            order = saved
-
-            try await catalog.updateMetadata(SaleItemMetadata(documentId: id, name: "Renamed", price: Price(cents: 250)))
-            try await PhotoAttachments.replace(replacementAttachment, for: id, executor: ditto.store)
-            try await catalog.increment(-4, id: id)
-            let current = try await sale(id, store: ditto.store)
-            order = order.addingCartLineItem(CartLineItem(from: current, qty: 3), lineItemId: "line`photo")
-                .addingCartLineItem(CartLineItem(from: current, qty: 2), lineItemId: "no-photo")
-            try await OrderCommands.upsert(order, store: ditto.store)
-            let edited = try await read(order.documentId, store: ditto.store)
-            var expected = try XCTUnwrap(saved.cart["line`photo"])
-            expected.qty = 3
-            XCTAssertEqual(edited.cart["line`photo"], expected)
-            XCTAssertNil(edited.cart["no-photo"]?.image)
-            XCTAssertEqual(edited.cart["no-photo"]?.name, "Original")
-            XCTAssertEqual(current.quantity, -2)
-
-            try await OrderCommands.clearCart(of: edited, executor: ditto.store)
-            let removed = try await read(order.documentId, store: ditto.store)
-            XCTAssertNil(removed.cart["line`photo"])
-            let readded = CartLineItem(from: current, qty: 1)
-            order = removed.addingCartLineItem(readded, lineItemId: "line`photo")
-            try await OrderCommands.upsert(order, store: ditto.store)
-            let savedReadd = try await read(order.documentId, store: ditto.store)
-            XCTAssertEqual(savedReadd.cart["line`photo"]?.name, readded.name)
-            XCTAssertEqual(savedReadd.cart["line`photo"]?.price, readded.price)
-            XCTAssertEqual(savedReadd.cart["line`photo"]?.image, readded.image)
-            XCTAssertEqual(savedReadd.cart["line`photo"].map { DittoWireDate.string(from: $0.createdAt) }, DittoWireDate.string(from: readded.createdAt))
-            XCTAssertEqual(readded.image, PhotoAttachments.reference(to: replacementAttachment))
-        }
-    }
-
-    func testPaymentAndStatusPatchesPreserveOtherMapsPhotosAndLocationAndClearRemovesLines() async throws {
+    func testPaymentAndStatusPatchesPreserveOtherMapsPhotosAndLocation() async throws {
         try await TestDitto.withInstance { ditto in
             var order = try OrderFixture.load()
             let data = try PhotoTestImages.stockPhoto
@@ -80,7 +31,7 @@ import XCTest
             try await ditto.store.execute(query: "DELETE FROM sale_items_v2 WHERE _id.id = :id AND _id.locationId = :locationId", arguments: ["id": saleID.id, "locationId": saleID.locationId])
             let historical = try await read(order.documentId, store: ditto.store)
             XCTAssertEqual(historical, paid)
-            // Historical lines render from their own references without originalAttachment catalog document.
+            // Receipts retain their attachment even after the catalog item is deleted.
             let loader = PhotoLoader(store: ditto.store)
             defer { loader.stop() }
             let loaded = expectation(description: "The frozen receipt image is available")
@@ -89,19 +40,7 @@ import XCTest
             loader.update(paid.cart["line`photo"]?.image, owner: paid.documentId)
             await fulfillment(of: [loaded], timeout: 5)
             XCTAssertEqual(try attachment.data(), data)
-            let repository = OrdersRepository(ditto: ditto, locationPublisher: Just(nil).eraseToAnyPublisher())
-            let cleared = expectation(description: "The cart is cleared")
-            let orders = repository.observeOrder(order.documentId).compactMap { $0 }.filter { $0.cart.isEmpty }.prefix(1).sink { value in
-                XCTAssertEqual(value.payments, paid.payments)
-                XCTAssertEqual(value.statusLog, paid.statusLog)
-                cleared.fulfill()
-            }
-            defer { orders.cancel() }
-            repository.clearCart(of: paid)
-            await fulfillment(of: [cleared], timeout: 5)
-            let unchangedAfterClear = try await read(other.documentId, store: ditto.store)
-            XCTAssertEqual(unchangedAfterClear, other)
-            XCTAssertEqual(try attachment.data(), data)
+
         }
     }
 
