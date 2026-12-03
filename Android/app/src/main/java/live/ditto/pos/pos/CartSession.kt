@@ -10,7 +10,6 @@ import live.ditto.pos.settings.AppSettings
 import javax.inject.Inject
 import javax.inject.Singleton
 
-// Device-local selection and command guard, without a long-lived order observer.
 @Singleton
 class CartSession internal constructor(
     private val loadSelection: suspend () -> DocumentID?,
@@ -59,6 +58,7 @@ class CartSession internal constructor(
     }
 
     suspend fun perform(action: suspend () -> Unit): Boolean {
+        // Drop overlapping local actions; replaying them later could affect a newly selected cart.
         if (!commandMutex.tryLock()) return false
         busy.value = true
         try {

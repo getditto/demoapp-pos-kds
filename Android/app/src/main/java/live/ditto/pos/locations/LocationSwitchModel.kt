@@ -87,6 +87,7 @@ class LocationSwitchModel(
     private suspend fun complete(location: Location, cancelCart: Boolean, activate: (String) -> Unit) {
         session.perform {
             if (state.value.didSelect) return@perform
+            // Release the outgoing cart before location changes replace its query and sync scope.
             if (location.id != activeLocation()) {
                 if (cancelCart) order?.takeIf { it.documentId.locationId == activeLocation() }?.let { CartReservations.clearing(it, cancel = true) }?.let { apply(it) }
                 session.clearSelection()

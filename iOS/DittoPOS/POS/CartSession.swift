@@ -1,7 +1,6 @@
 import Combine
 import Foundation
 
-// Device-local selection and command guard, without a long-lived order observer.
 @MainActor final class CartSession: ObservableObject {
     @Published private(set) var selectedId: DocumentID?
     @Published private(set) var isBusy = false
@@ -40,6 +39,7 @@ import Foundation
     }
 
     @discardableResult func perform(_ action: () async throws -> Void) async throws -> Bool {
+        // Drop overlapping local actions; replaying them later could affect a newly selected cart.
         guard !isBusy else { return false }
         isBusy = true
         defer { isBusy = false }

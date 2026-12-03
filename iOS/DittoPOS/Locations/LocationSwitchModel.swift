@@ -48,6 +48,7 @@ import Foundation
     private func complete(_ location: Location, cancelCart: Bool) async throws {
         try await session.perform {
             guard !self.didSelect else { return }
+            // Release the outgoing cart before location changes replace its query and sync scope.
             if location.id != self.activeLocation() {
                 if cancelCart, let order = self.order, order.documentId.locationId == self.activeLocation(), let change = CartReservations.clearing(order, cancel: true) {
                     try await self.apply(change)
