@@ -38,9 +38,9 @@ class OrderModelTest {
     @Test
     fun `totals count every unit and summary combines repeated names`() {
         val order = OrderFixture.load()
-        assertEquals(1097, order.totalCents)
-        assertEquals(mapOf("Coffee \"iced\"" to 5), order.summary)
-        assertEquals(listOf(199, 250), order.sortedLineItems.map { it.price.amount })
+        assertEquals(1097L, order.totalCents)
+        assertEquals(mapOf("Coffee \"iced\"" to 5L), order.summary)
+        assertEquals(listOf(199L, 250L), order.sortedLineItems.map { it.price.amount })
     }
 
     @Test
@@ -48,7 +48,7 @@ class OrderModelTest {
         val original = OrderFixture.load()
         val item = CartLineItem("coffee-iced", "New coffee", Price(100), qty = 2)
         val updated = original.addingCartLineItem(item, "line-3")
-        assertEquals(1297, updated.totalCents)
+        assertEquals(1297L, updated.totalCents)
         assertEquals(original.cart["line-1"], updated.cart["line-1"])
         assertEquals(original.cart["line-2"], updated.cart["line-2"])
         assertEquals(original.payments, updated.payments)
@@ -77,7 +77,7 @@ class OrderModelTest {
     fun `zero dollar cart still needs a payment entry and canceled is terminal`() {
         val item = CartLineItem("free", "Free sample", Price(0), qty = 2)
         val order = Order.new("42").addingCartLineItem(item, "free-1")
-        assertEquals(0, order.totalCents)
+        assertEquals(0L, order.totalCents)
         assertFalse(order.isPaid)
         assertTrue(order.addingPayment(Payment(PaymentType.CASH, Price(0)), "zero").isPaid)
         assertTrue(order.appendingStatus(OrderStatus.CANCELED).isPaid)
@@ -89,8 +89,8 @@ class OrderModelTest {
         val line = CartLineItem.from(catalog, qty = 3)
         catalog = catalog.copy(name = "Renamed", price = Price(999))
         assertEquals("Original", line.name)
-        assertEquals(199, line.price.amount)
-        assertEquals(3, line.qty)
-        assertEquals(999, CartLineItem.from(catalog).price.amount)
+        assertEquals(199L, line.price.amount)
+        assertEquals(3L, line.qty)
+        assertEquals(999L, CartLineItem.from(catalog).price.amount)
     }
 }

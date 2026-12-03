@@ -27,32 +27,55 @@ struct PreparedPhoto: Sendable {
 }
 
 enum PhotoPreparation {
+    private static let maximumPreviewPixels = 1024
+    private static let maximumExportPixels = 512
+    private static let maximumFileBytes = 200 * 1024
+    private static let jpegQualities = stride(from: 0.9, through: 0.1, by: -0.05)
+
     enum Failure: Error { case unreadableImage, invalidCrop, encodingFailed, imageTooLarge }
+
+    static func preview(_ data: Data) throws -> CGImage {
+        guard let source = CGImageSourceCreateWithData(data as CFData, nil),
+            let image = CGImageSourceCreateThumbnailAtIndex(
+                source, 0,
+                [
+                    kCGImageSourceCreateThumbnailFromImageAlways: true,
+                    kCGImageSourceCreateThumbnailWithTransform: true,
+                    kCGImageSourceThumbnailMaxPixelSize: maximumPreviewPixels,
+                ] as CFDictionary)
+        else { throw Failure.unreadableImage }
+        return image
+    }
 
     static func prepare(_ data: Data, crop: SquarePhotoCrop = SquarePhotoCrop()) throws -> PreparedPhoto {
         guard let source = CGImageSourceCreateWithData(data as CFData, nil),
-              let properties = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any],
-              let width = properties[kCGImagePropertyPixelWidth] as? Int,
-              let height = properties[kCGImagePropertyPixelHeight] as? Int else {
+            let properties = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any],
+            let width = properties[kCGImagePropertyPixelWidth] as? Int,
+            let height = properties[kCGImagePropertyPixelHeight] as? Int
+        else {
             throw Failure.unreadableImage
         }
         _ = try crop.rectangle(width: width, height: height)
-        let requiredScale = min(1, 512 * crop.zoom / Double(min(width, height)))
+        let requiredScale = min(1, Double(maximumExportPixels) * crop.zoom / Double(min(width, height)))
         let maxDimension = max(1, Int(ceil(Double(max(width, height)) * requiredScale)))
         // ImageIO applies EXIF rotation and mirroring before the crop's oriented coordinates.
         // https://developer.apple.com/documentation/imageio/kcgimagesourcecreatethumbnailwithtransform
         let options: [CFString: Any] = [
             kCGImageSourceCreateThumbnailFromImageAlways: true,
             kCGImageSourceCreateThumbnailWithTransform: true,
-            kCGImageSourceThumbnailMaxPixelSize: maxDimension
+            kCGImageSourceThumbnailMaxPixelSize: maxDimension,
         ]
         guard let oriented = CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary),
-              let square = oriented.cropping(to: try crop.rectangle(width: oriented.width, height: oriented.height)) else {
+            let square = oriented.cropping(to: try crop.rectangle(width: oriented.width, height: oriented.height))
+        else {
             throw Failure.unreadableImage
         }
-        let size = min(512, square.width)
-        guard let context = CGContext(data: nil, width: size, height: size, bitsPerComponent: 8, bytesPerRow: 0,
-                                      space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue) else {
+        let size = min(maximumExportPixels, square.width)
+        guard
+            let context = CGContext(
+                data: nil, width: size, height: size, bitsPerComponent: 8, bytesPerRow: 0,
+                space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue)
+        else {
             throw Failure.encodingFailed
         }
         context.setFillColor(CGColor(gray: 1, alpha: 1))
@@ -60,14 +83,16 @@ enum PhotoPreparation {
         context.interpolationQuality = .high
         context.draw(square, in: CGRect(x: 0, y: 0, width: size, height: size))
         guard let image = context.makeImage() else { throw Failure.encodingFailed }
-        for quality in stride(from: 0.9, through: 0.1, by: -0.05) {
+        for quality in jpegQualities {
             let output = NSMutableData()
-            guard let destination = CGImageDestinationCreateWithData(output, UTType.jpeg.identifier as CFString, 1, nil) else {
+            guard let destination = CGImageDestinationCreateWithData(output, UTType.jpeg.identifier as CFString, 1, nil)
+            else {
                 throw Failure.encodingFailed
             }
-            CGImageDestinationAddImage(destination, image, [kCGImageDestinationLossyCompressionQuality: quality] as CFDictionary)
+            CGImageDestinationAddImage(
+                destination, image, [kCGImageDestinationLossyCompressionQuality: quality] as CFDictionary)
             guard CGImageDestinationFinalize(destination) else { throw Failure.encodingFailed }
-            if output.length <= 200 * 1024 { return PreparedPhoto(data: output as Data, pixelSize: size) }
+            if output.length <= maximumFileBytes { return PreparedPhoto(data: output as Data, pixelSize: size) }
         }
         throw Failure.imageTooLarge
     }

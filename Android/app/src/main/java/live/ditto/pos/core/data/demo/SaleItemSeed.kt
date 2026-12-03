@@ -12,7 +12,7 @@ object SaleItemSeed {
     private data class Item(
         val id: String,
         val name: String,
-        val cents: Int
+        val cents: Long
     )
 
     private val catalog: List<Item> = listOf(

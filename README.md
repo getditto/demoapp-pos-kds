@@ -87,6 +87,16 @@ uses the shared menu and optional photo attachments, and updates while visible.
 <img src="docs/screenshots/inventory/ios-phone-light.png" width="260" alt="iOS Inventory with editable quantities and one-unit controls" />
 <img src="docs/screenshots/inventory/android-phone-light.png" width="260" alt="Android Inventory with editable quantities and one-unit controls" />
 
+### Creating items
+
+Use **New item** to create an item at the current location. Enter its name, USD
+price and initial quantity. The photo is optional; camera, library and file input
+share an adjustable square crop. Nothing is written before **Create item**.
+
+| iOS | Android |
+| --- | --- |
+| <img src="docs/screenshots/items/ios-new.png" width="240" alt="iOS new item form" /> | <img src="docs/screenshots/items/android-new.png" width="240" alt="Android new item form" /> |
+
 ## Data model
 
 The demo follows current Ditto guidance for denormalized documents and

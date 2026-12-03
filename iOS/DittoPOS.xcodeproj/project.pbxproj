@@ -172,6 +172,16 @@
 		C1350000000000000000C003 /* InventoryItemRow.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1350000000000000000A003; };
 		C1380000000000000000B001 /* POSPresentation.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1380000000000000000A001 /* POSPresentation.swift */; };
 		C1380000000000000000C001 /* POSPresentation.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1380000000000000000A001 /* POSPresentation.swift */; };
+		FB536E371F691541BB8F54AD /* ItemCreationModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = FFD87D0E9B406304F9FC5F69 /* ItemCreationModel.swift */; };
+		733109B4040957C77BEE2241 /* ItemCreationModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = FFD87D0E9B406304F9FC5F69 /* ItemCreationModel.swift */; };
+		AFCD35A271BD4B94C49BF664 /* ItemCreationView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 601780438FD2D7E8B753F42E /* ItemCreationView.swift */; };
+		F0142C254AA027E04272B917 /* ItemCreationView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 601780438FD2D7E8B753F42E /* ItemCreationView.swift */; };
+		C957A5D1A8C9C71284A14A19 /* PhotoCropModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2668485E75984FF01B772CF /* PhotoCropModel.swift */; };
+		9F3CE70E85AE6CC30D9C887D /* PhotoCropModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2668485E75984FF01B772CF /* PhotoCropModel.swift */; };
+		9A52224B000A74B6BF18DA7D /* PhotoCropView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5C2BA4B35B4821CF6F141128 /* PhotoCropView.swift */; };
+		78FF5142B56674C1FFACCBAA /* PhotoCropView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5C2BA4B35B4821CF6F141128 /* PhotoCropView.swift */; };
+		287872BA846AE18480CAD4A2 /* ItemPhotoInput.swift in Sources */ = {isa = PBXBuildFile; fileRef = 98160AB008C444548709C013 /* ItemPhotoInput.swift */; };
+		FDB9F27AFE7E58F2734F21F6 /* ItemPhotoInput.swift in Sources */ = {isa = PBXBuildFile; fileRef = 98160AB008C444548709C013 /* ItemPhotoInput.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -274,6 +284,11 @@
 		C1600000000000000000A002 /* InventoryRowViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DittoPOS/Inventory/InventoryRowViewModel.swift; sourceTree = SOURCE_ROOT; };
 		C1350000000000000000A003 /* InventoryItemRow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DittoPOS/Inventory/InventoryItemRow.swift; sourceTree = SOURCE_ROOT; };
 		C1380000000000000000A001 /* POSPresentation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = POSPresentation.swift; sourceTree = "<group>"; };
+		FFD87D0E9B406304F9FC5F69 /* ItemCreationModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DittoPOS/Inventory/ItemCreationModel.swift; sourceTree = SOURCE_ROOT; };
+		601780438FD2D7E8B753F42E /* ItemCreationView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DittoPOS/Inventory/ItemCreationView.swift; sourceTree = SOURCE_ROOT; };
+		A2668485E75984FF01B772CF /* PhotoCropModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DittoPOS/Photos/PhotoCropModel.swift; sourceTree = SOURCE_ROOT; };
+		5C2BA4B35B4821CF6F141128 /* PhotoCropView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DittoPOS/Photos/PhotoCropView.swift; sourceTree = SOURCE_ROOT; };
+		98160AB008C444548709C013 /* ItemPhotoInput.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DittoPOS/Photos/ItemPhotoInput.swift; sourceTree = SOURCE_ROOT; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
@@ -377,6 +392,8 @@
 				C1490000000000000000A101 /* Test fixtures */,
 				14CD51AF2A2FE2D50018DE87 /* DittoPOS */,
 				C1350000000000000000A001 /* InventoryModel.swift */,
+				601780438FD2D7E8B753F42E /* ItemCreationView.swift */,
+				FFD87D0E9B406304F9FC5F69 /* ItemCreationModel.swift */,
 				C1350000000000000000A002 /* InventoryView.swift */,
 				C1350000000000000000A003 /* InventoryItemRow.swift */,
 				C1600000000000000000A002 /* InventoryRowViewModel.swift */,
@@ -517,6 +534,9 @@
 			isa = PBXGroup;
 			children = (
 				F91028803BF5FF31B2835B62 /* PhotoLoader.swift */,
+				98160AB008C444548709C013 /* ItemPhotoInput.swift */,
+				5C2BA4B35B4821CF6F141128 /* PhotoCropView.swift */,
+				A2668485E75984FF01B772CF /* PhotoCropModel.swift */,
 				09AF00F544F96D015A4B7EAC /* ProductPhotoView.swift */,
 				C1510000000000000000A002 /* OrderLinePhotoView.swift */,
 			);
@@ -797,6 +817,11 @@
 				14DECF1B2A3D13CF005BC2AE /* POSGridView.swift in Sources */,
 				14DECF152A3CCAB6005BC2AE /* POSViewModel.swift in Sources */,
 				C1380000000000000000B001 /* POSPresentation.swift in Sources */,
+				287872BA846AE18480CAD4A2 /* ItemPhotoInput.swift in Sources */,
+				9A52224B000A74B6BF18DA7D /* PhotoCropView.swift in Sources */,
+				C957A5D1A8C9C71284A14A19 /* PhotoCropModel.swift in Sources */,
+				AFCD35A271BD4B94C49BF664 /* ItemCreationView.swift in Sources */,
+				FB536E371F691541BB8F54AD /* ItemCreationModel.swift in Sources */,
 				14FFFEEF2A43639A00DD6806 /* POSOrderItemView.swift in Sources */,
 				14DECF082A3A7F76005BC2AE /* Order.swift in Sources */,
 				14DECF0D2A3BDC27005BC2AE /* POSView.swift in Sources */,
@@ -836,6 +861,11 @@
 				C1340000000000000000D005 /* MainViewModel.swift in Sources */,
 				C1340000000000000000D002 /* POSViewModel.swift in Sources */,
 				C1380000000000000000C001 /* POSPresentation.swift in Sources */,
+				FDB9F27AFE7E58F2734F21F6 /* ItemPhotoInput.swift in Sources */,
+				78FF5142B56674C1FFACCBAA /* PhotoCropView.swift in Sources */,
+				9F3CE70E85AE6CC30D9C887D /* PhotoCropModel.swift in Sources */,
+				F0142C254AA027E04272B917 /* ItemCreationView.swift in Sources */,
+				733109B4040957C77BEE2241 /* ItemCreationModel.swift in Sources */,
 				C0020000000000000000B002 /* POSSplitLayout.swift in Sources */,
 				C1340000000000000000D001 /* SaleItemsRepository.swift in Sources */,
 				C15600000000000000000002 /* SettingsModel.swift in Sources */,

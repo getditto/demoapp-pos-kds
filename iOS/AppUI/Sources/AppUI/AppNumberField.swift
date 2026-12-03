@@ -38,7 +38,10 @@ public struct AppNumberField: UIViewRepresentable {
         fileprivate var parent: AppNumberField
         fileprivate lazy var doneButton = UIBarButtonItem(title: "Done", style: .done, target: self, action: #selector(done))
         fileprivate init(_ parent: AppNumberField) { self.parent = parent }
-        @objc fileprivate func changed(_ field: UITextField) { parent.text = field.text ?? "" }
+        @objc fileprivate func changed(_ field: UITextField) {
+            parent.text = field.text ?? ""
+            if field.text != parent.text { field.text = parent.text }
+        }
         @objc private func done() { if parent.isValid { parent.onDone() } }
         public func textFieldShouldReturn(_ textField: UITextField) -> Bool { done(); return false }
         public func textFieldDidBeginEditing(_ textField: UITextField) { parent.onFocus() }

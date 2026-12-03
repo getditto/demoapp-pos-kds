@@ -1,13 +1,16 @@
 import AppUI
 import SwiftUI
 
+struct AppPage {
+    let title: String
+    let backAction: () -> Void
+}
+
 struct AppShell<POS: View, KDS: View, OrdersPage: View, InventoryPage: View, SettingsPage: View, Locations: View>: View {
     @Binding var selectedTab: TabViews
     let needsLocation: Bool
     let location: String?
-    let showingCart: Bool
-    let onBackToMenu: (() -> Void)?
-    @Environment(\.horizontalSizeClass) private var sizeClass
+    let pages: [TabViews: AppPage]
     private let pos: POS
     private let kds: KDS
     private let orders: OrdersPage
@@ -15,15 +18,15 @@ struct AppShell<POS: View, KDS: View, OrdersPage: View, InventoryPage: View, Set
     private let settings: SettingsPage
     private let locations: Locations
 
-    init(selectedTab: Binding<TabViews>, needsLocation: Bool, location: String?, showingCart: Bool = false, onBackToMenu: (() -> Void)? = nil,
-         @ViewBuilder pos: () -> POS, @ViewBuilder kds: () -> KDS,
+    init(
+        selectedTab: Binding<TabViews>, needsLocation: Bool, location: String?, pages: [TabViews: AppPage] = [:],
+        @ViewBuilder pos: () -> POS, @ViewBuilder kds: () -> KDS,
          @ViewBuilder orders: () -> OrdersPage, @ViewBuilder inventory: () -> InventoryPage,
          @ViewBuilder settings: () -> SettingsPage, @ViewBuilder locations: () -> Locations) {
         _selectedTab = selectedTab
         self.needsLocation = needsLocation
         self.location = location
-        self.showingCart = showingCart
-        self.onBackToMenu = onBackToMenu
+        self.pages = pages
         self.pos = pos(); self.kds = kds(); self.orders = orders(); self.inventory = inventory(); self.settings = settings(); self.locations = locations()
     }
 
@@ -34,7 +37,9 @@ struct AppShell<POS: View, KDS: View, OrdersPage: View, InventoryPage: View, Set
                     locations
                 } else {
                     VStack(spacing: 0) {
-                        LocationHeader(title: title, location: location, backAction: cartPage ? onBackToMenu : nil)
+                        LocationHeader(
+                            title: pages[selectedTab]?.title ?? title, location: location,
+                            backAction: pages[selectedTab]?.backAction)
                         TabView(selection: $selectedTab) {
                             pos.tabItem { Label { Text("POS") } icon: { AppIcon("cash-register") } }.tag(TabViews.pos)
                             kds.tabItem { Label { Text("KDS") } icon: { AppIcon("cooking-pot") } }.tag(TabViews.kds)
@@ -53,14 +58,13 @@ struct AppShell<POS: View, KDS: View, OrdersPage: View, InventoryPage: View, Set
 
     private var title: String {
         switch selectedTab {
-        case .pos: return cartPage ? "Cart" : "Point of sale"
+        case .pos: return "Point of sale"
         case .kds: return "Kitchen display"
         case .orders: return "Orders"
         case .inventory: return "Inventory"
         case .settings: return "Settings"
         }
     }
-    private var cartPage: Bool { selectedTab == .pos && showingCart && sizeClass != .regular }
 }
 
 struct LocationHeader: View {

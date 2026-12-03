@@ -95,7 +95,7 @@ class CatalogStoreTest {
                         val edited = readItem(editedId)
                         assertEquals(-2L, edited.quantity)
                         assertEquals("Edited", edited.name)
-                        assertEquals(0, edited.price.amount)
+                        assertEquals(0L, edited.price.amount)
                         assertEquals(PhotoAttachments.reference(changedPhoto), edited.image)
                         val noPhoto = readItem(noPhotoId)
                         assertEquals(0L, noPhoto.quantity)

@@ -2,14 +2,28 @@ import Combine
 import Foundation
 
 struct QuantityEdit: Equatable {
+    private static let digits = Set("0123456789")
     let id: DocumentID
     var text: String
     var value: Int64? { error == nil ? Int64(text) : nil }
     var error: String? {
         guard !text.isEmpty else { return "Enter a quantity." }
-        guard text.utf8.allSatisfy({ (48...57).contains($0) }) else { return "Use a whole number of 0 or more." }
+        guard text.allSatisfy(Self.digits.contains) else { return "Use a whole number of 0 or more." }
         guard Int64(text) != nil else { return "Quantity is too large." }
         return nil
+    }
+
+    func acceptsInput(_ candidate: String) -> Bool {
+        if candidate.allSatisfy(Self.digits.contains) { return true }
+        // Received negative stock can be erased, but typing or pasting cannot introduce a sign.
+        guard text.first == "-", candidate.count < text.count else { return false }
+        var previous = text.makeIterator()
+        return candidate.allSatisfy { character in
+            while let next = previous.next() {
+                if next == character { return true }
+            }
+            return false
+        }
     }
 }
 
@@ -56,7 +70,10 @@ struct InventoryState {
         guard let item = item(id) else { return }
         state.edit = QuantityEdit(id: id, text: String(item.quantity))
     }
-    func updateText(_ text: String) { state.edit?.text = text }
+    func updateText(_ text: String) {
+        guard state.edit?.acceptsInput(text) == true else { return }
+        state.edit?.text = text
+    }
     func cancelEditing() { state.edit = nil }
 
     func step(_ delta: Int64, id: DocumentID) async throws {

@@ -4,13 +4,21 @@ import Foundation
 enum SaleItemCommands {
     // Stock deltas from different peers must compose.
     // https://docs.ditto.live/dql/types-and-definitions#counter-settable-counter
-    static let creationCollection = "COLLECTION \(SaleItem.collectionName) (quantity COUNTER)"
+    static let creationCollection = "COLLECTION \(SaleItem.collectionName) (quantity COUNTER, image ATTACHMENT)"
 
-    static func create(_ payload: SaleItemCreation, store: DittoStore) async throws {
+    static func create(_ payload: SaleItemCreation, store: DittoStore, image: DittoAttachment? = nil) async throws {
         guard payload.initialQuantity >= 0 else { throw Validation.negativeQuantity }
+        let metadata = payload.metadata
+        var document: [String: Any] = [
+            "_id": ["id": metadata.documentId.id, "locationId": metadata.documentId.locationId],
+            "name": metadata.name,
+            "price": ["amount": metadata.price.amount, "currency": metadata.price.currency.rawValue],
+            "quantity": payload.initialQuantity,
+        ]
+        if let image { document["image"] = image }
         _ = try await store.execute(
-            query: "INSERT INTO \(creationCollection) DOCUMENTS (deserialize_json(:json))",
-            arguments: ["json": try payload.dittoJSONString()]
+            query: "INSERT INTO \(creationCollection) DOCUMENTS (:item)",
+            arguments: ["item": document]
         )
     }
 

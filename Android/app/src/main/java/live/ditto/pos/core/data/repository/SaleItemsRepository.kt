@@ -15,6 +15,8 @@ import live.ditto.pos.core.data.SaleItem
 import live.ditto.pos.core.data.SaleItemCommands
 import live.ditto.pos.core.data.SaleItemCreation
 import live.ditto.pos.core.data.SaleItemMetadata
+import live.ditto.pos.core.data.images.PhotoAttachments
+import live.ditto.pos.core.data.images.PreparedPhoto
 import live.ditto.pos.core.data.observeAsFlow
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -68,6 +70,15 @@ class SaleItemsRepository internal constructor(
     val photoStore get() = ditto.store
 
     suspend fun create(payload: SaleItemCreation) = SaleItemCommands.create(payload, ditto.store)
+    suspend fun create(payload: SaleItemCreation, photo: PreparedPhoto?) {
+        if (photo == null) {
+            create(payload)
+        } else {
+            PhotoAttachments.importPhoto(photo.data, photo.mimeType, ditto.store).use { image ->
+                SaleItemCommands.create(payload, ditto.store, image)
+            }
+        }
+    }
     suspend fun updateMetadata(metadata: SaleItemMetadata) = SaleItemCommands.updateMetadata(metadata, ditto.store)
     suspend fun increment(delta: Long, id: DocumentID) = SaleItemCommands.increment(delta, id, ditto.store)
     suspend fun restart(quantity: Long, id: DocumentID) = SaleItemCommands.restart(quantity, id, ditto.store)

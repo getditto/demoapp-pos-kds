@@ -5,13 +5,15 @@ import XCTest
 @MainActor final class OrdersRepositoryTests: XCTestCase {
     func testKitchenObservationFiltersDerivedStatusAndReactsToPeerTransitions() async throws {
         try await TestDitto.withInstance { ditto in
-            let repository = OrdersRepository(ditto: ditto, locationPublisher: Just<String?>("42").eraseToAnyPublisher())
+            let repository = OrdersRepository(
+                ditto: ditto, locationPublisher: Just<String?>("42").eraseToAnyPublisher())
             let template = try OrderFixture.load()
             func order(_ id: String, _ stage: OrderStatus, _ seconds: TimeInterval, paid: Bool = false) -> Order {
                 Order(
                     documentId: DocumentID(id: id, locationId: "42"), cart: template.cart,
                     payments: paid ? template.payments : [:],
-                    statusLog: ["2026-04-01T12:00:00.000Z": stage.rawValue], createdAt: Date(timeIntervalSince1970: seconds))
+                    statusLog: ["2026-04-01T12:00:00.000Z": stage.rawValue],
+                    createdAt: Date(timeIntervalSince1970: seconds))
             }
             var ready = order("ready-new", .processed, 20, paid: true)
             ready.statusLog["2026-04-01T12:00:01.000Z"] = "inProcess"
@@ -38,40 +40,53 @@ import XCTest
             let observed = CurrentValueSubject<[Order]?, Never>(nil)
             let observation = repository.observeKitchenOrders("42").sink { observed.send($0) }
             defer { observation.cancel() }
-            await expect(observed, matching: { $0 != nil }) { }
+            await expect(observed, matching: { $0 != nil }) {}
             let initial = try XCTUnwrap(observed.value)
-            XCTAssertEqual(initial.map(\.documentId.id), ["preparing-new-a", "preparing-new-b", "ready-new", "preparing-old", "ready-old"])
+            XCTAssertEqual(
+                initial.map(\.documentId.id),
+                ["preparing-new-a", "preparing-new-b", "ready-new", "preparing-old", "ready-old"])
             XCTAssertEqual(initial.map(\.isPaid), [false, false, true, false, false])
             XCTAssertTrue(initial.allSatisfy { $0.documentId.locationId == "42" })
 
             // Peer-originated writes are local mutations in this offline regression.
             try await ditto.store.execute(
-                query: "UPDATE \(Order.collectionName) SET status_log.`2026-04-01T13:00:00.000Z` = 'processed' WHERE _id.id = :id AND _id.locationId = :locationId",
+                query:
+                    "UPDATE \(Order.collectionName) SET status_log.`2026-04-01T13:00:00.000Z` = 'processed' WHERE _id.id = :id AND _id.locationId = :locationId",
                 arguments: ["id": "preparing-new-a", "locationId": "42"])
-            await expect(observed, matching: { $0?.first { $0.documentId.id == "preparing-new-a" }?.status == .processed }) { }
-            XCTAssertEqual(observed.value?.map(\.documentId.id), ["preparing-new-a", "preparing-new-b", "ready-new", "preparing-old", "ready-old"])
+            await expect(
+                observed, matching: { $0?.first { $0.documentId.id == "preparing-new-a" }?.status == .processed }
+            ) {}
+            XCTAssertEqual(
+                observed.value?.map(\.documentId.id),
+                ["preparing-new-a", "preparing-new-b", "ready-new", "preparing-old", "ready-old"])
 
             try await ditto.store.execute(
-                query: "UPDATE \(Order.collectionName) SET status_log.`2026-04-01T13:00:01.000Z` = 'delivered' WHERE _id.id = :id AND _id.locationId = :locationId",
+                query:
+                    "UPDATE \(Order.collectionName) SET status_log.`2026-04-01T13:00:01.000Z` = 'delivered' WHERE _id.id = :id AND _id.locationId = :locationId",
                 arguments: ["id": "ready-new", "locationId": "42"])
-            await expect(observed, matching: { $0?.contains { $0.documentId.id == "ready-new" } == false }) { }
-            XCTAssertEqual(observed.value?.map(\.documentId.id), ["preparing-new-a", "preparing-new-b", "preparing-old", "ready-old"])
+            await expect(observed, matching: { $0?.contains { $0.documentId.id == "ready-new" } == false }) {}
+            XCTAssertEqual(
+                observed.value?.map(\.documentId.id),
+                ["preparing-new-a", "preparing-new-b", "preparing-old", "ready-old"])
 
             try await ditto.store.execute(
-                query: "UPDATE \(Order.collectionName) UNSET cart.`line-1`, cart.`line-2` WHERE _id.id = :id AND _id.locationId = :locationId",
+                query:
+                    "UPDATE \(Order.collectionName) UNSET cart.`line-1`, cart.`line-2` WHERE _id.id = :id AND _id.locationId = :locationId",
                 arguments: ["id": "preparing-old", "locationId": "42"])
-            await expect(observed, matching: { $0?.contains { $0.documentId.id == "preparing-old" } == false }) { }
+            await expect(observed, matching: { $0?.contains { $0.documentId.id == "preparing-old" } == false }) {}
             XCTAssertEqual(observed.value?.map(\.documentId.id), ["preparing-new-a", "preparing-new-b", "ready-old"])
         }
     }
 
     func testWritesAndObserversPreserveOrderIdentityAndLocation() async throws {
         try await TestDitto.withInstance { ditto in
-            let repository = OrdersRepository(ditto: ditto, locationPublisher: Just<String?>("42").eraseToAnyPublisher())
+            let repository = OrdersRepository(
+                ditto: ditto, locationPublisher: Just<String?>("42").eraseToAnyPublisher())
             let original = try OrderFixture.load()
             let foreign = Order(
                 documentId: DocumentID(id: original.documentId.id, locationId: "other"),
-                cart: original.cart, payments: original.payments, statusLog: original.statusLog, createdAt: original.createdAt)
+                cart: original.cart, payments: original.payments, statusLog: original.statusLog,
+                createdAt: original.createdAt)
             let neighbor = Order(
                 documentId: DocumentID(id: "another-order", locationId: "42"),
                 cart: original.cart, payments: [:], statusLog: original.statusLog, createdAt: original.createdAt)
@@ -91,25 +106,33 @@ import XCTest
                 adjacentObservation.cancel()
                 kitchen.setVisible(false)
             }
-            await expect(local, matching: { $0 == original }) { }
-            await expect(other, matching: { $0 == foreign }) { }
-            await expect(adjacent, matching: { $0 == neighbor }) { }
-            await expect(kitchen.$orders, matching: { Set($0.map(\.documentId)) == [original.documentId, neighbor.documentId] }) {
+            await expect(local, matching: { $0 == original }) {}
+            await expect(other, matching: { $0 == foreign }) {}
+            await expect(adjacent, matching: { $0 == neighbor }) {}
+            await expect(
+                kitchen.$orders, matching: { Set($0.map(\.documentId)) == [original.documentId, neighbor.documentId] }
+            ) {
                 kitchen.setVisible(true)
             }
-            let foreignPaid = foreign.addingPayment(Payment(type: .debit, amount: foreign.total), paymentId: "foreign-payment")
+            let foreignPaid = foreign.addingPayment(
+                Payment(type: .debit, amount: foreign.total), paymentId: "foreign-payment")
             try await repository.add(order: foreignPaid)
-            await expect(other, matching: { $0?.payments.count == foreignPaid.payments.count }) { }
+            await expect(other, matching: { $0?.payments.count == foreignPaid.payments.count }) {}
             XCTAssertEqual(local.value, original)
             XCTAssertEqual(Set(kitchen.orders.map(\.documentId)), [original.documentId, neighbor.documentId])
 
             let updated = original.addingCartLineItem(
-                CartLineItem(saleItemId: "item-1", name: "Burger", price: Price(cents: 850), createdAt: original.createdAt),
+                CartLineItem(
+                    saleItemId: "item-1", name: "Burger", price: Price(cents: 1), qty: 3_000_000_000,
+                    createdAt: original.createdAt),
                 lineItemId: "line-3")
             try await repository.add(order: updated)
-            await expect(local, matching: { $0?.cart.count == 3 }) { }
-            await expect(kitchen.$orders, matching: { $0.first { $0.documentId == original.documentId }?.cart.count == 3 }) { }
+            await expect(local, matching: { $0?.cart.count == 3 }) {}
+            await expect(
+                kitchen.$orders, matching: { $0.first { $0.documentId == original.documentId }?.cart.count == 3 }
+            ) {}
             XCTAssertEqual(local.value?.cart, updated.cart)
+            XCTAssertEqual(local.value?.totalCents, 3_000_001_097)
             XCTAssertEqual(local.value?.payments, original.payments)
             XCTAssertEqual(local.value?.documentId, original.documentId)
             XCTAssertEqual(other.value?.cart, foreign.cart)
