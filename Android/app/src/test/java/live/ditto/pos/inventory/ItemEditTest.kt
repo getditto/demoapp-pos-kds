@@ -102,7 +102,7 @@ class ItemEditTest {
             assertEquals(1, writes.size)
             assertEquals(id, writes[0].metadata.documentId)
             assertEquals("Free sample", writes[0].metadata.name)
-            assertEquals(0, writes[0].metadata.price.amount)
+            assertEquals(0L, writes[0].metadata.price.amount)
             assertNull(writes[0].quantity)
             assertNull(model.state.value.presentation.quantityError)
             assertEquals(PhotoEdit.Keep, writes[0].photo)

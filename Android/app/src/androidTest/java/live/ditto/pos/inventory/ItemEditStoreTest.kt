@@ -62,7 +62,7 @@ class ItemEditStoreTest {
             val metadataOnly = item(id)
             assertEquals(-2L, metadataOnly.quantity)
             assertEquals("Edited", metadataOnly.name)
-            assertEquals(0, metadataOnly.price.amount)
+            assertEquals(0L, metadataOnly.price.amount)
             assertEquals(original.image, metadataOnly.image)
             val photoModel = ItemEditModel(metadataOnly, { "A" }, catalog::edit, catalog::delete)
             val blue = PhotoPreparation.prepare(PhotoTestImages.png(Color.BLUE))

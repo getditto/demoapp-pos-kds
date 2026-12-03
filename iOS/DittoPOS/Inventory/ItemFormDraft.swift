@@ -53,21 +53,21 @@ struct ItemFormDraft {
 }
 
 enum ItemPriceInput {
-    // Android's existing Price.amount stores cents in a 32-bit Int.
-    private static let maximumCents = Decimal(Int32.max)
+    private static var currentDecimalSeparator: String { Locale.current.decimalSeparator ?? "." }
+    private static let maximumCents = Decimal(Int.max)
 
     static func text(_ price: Price) -> String {
-        "\(price.amount / 100)\(Locale.current.decimalSeparator ?? ".")\(String(format: "%02d", price.amount % 100))"
+        "\(price.amount / 100)\(currentDecimalSeparator)\(String(format: "%02d", price.amount % 100))"
     }
 
-    static func acceptsInput(_ text: String, decimalSeparator: String = Locale.current.decimalSeparator ?? ".") -> Bool
+    static func acceptsInput(_ text: String, decimalSeparator: String = ItemPriceInput.currentDecimalSeparator) -> Bool
     {
         let normalized = text.replacingOccurrences(of: decimalSeparator, with: ".")
         return normalized.range(of: #"[0-9]*(\.[0-9]{0,2})?"#, options: .regularExpression)
             == normalized.startIndex..<normalized.endIndex
     }
 
-    static func cents(_ text: String, decimalSeparator: String = Locale.current.decimalSeparator ?? ".") -> Int? {
+    static func cents(_ text: String, decimalSeparator: String = ItemPriceInput.currentDecimalSeparator) -> Int? {
         let normalized = text.replacingOccurrences(of: decimalSeparator, with: ".")
         guard normalized != ".", let dollars = Decimal(string: normalized) else { return nil }
         let cents = dollars * 100

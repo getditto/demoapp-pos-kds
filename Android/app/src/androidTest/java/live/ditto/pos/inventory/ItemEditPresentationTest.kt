@@ -84,7 +84,7 @@ class ItemEditPresentationTest {
                 compose.waitUntil(5000) { model.editing.value == null && model.inventory.state.value.items.singleOrNull()?.name == "Edited" }
                 val saved = readItem()
                 assertEquals("Edited", saved.name)
-                assertEquals(0, saved.price.amount)
+                assertEquals(0L, saved.price.amount)
                 assertEquals(0L, saved.quantity)
             } finally {
                 withContext(Dispatchers.Main) {
