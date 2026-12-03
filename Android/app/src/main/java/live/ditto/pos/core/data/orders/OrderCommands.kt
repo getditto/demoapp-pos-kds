@@ -14,7 +14,11 @@ import kotlin.time.Instant
 object OrderCommands {
     suspend fun upsert(order: Order, store: DittoStore) {
         store.execute(
-            "INSERT INTO ${photoCollection(order.cart)} DOCUMENTS (deserialize_json(:json)) ON ID CONFLICT DO UPDATE_LOCAL_DIFF",
+            """
+            INSERT INTO ${photoCollection(order.cart)}
+            DOCUMENTS (deserialize_json(:json))
+            ON ID CONFLICT DO UPDATE_LOCAL_DIFF
+            """.trimIndent(),
             mapOf("json" to order.dittoJsonString())
         )
     }
@@ -37,7 +41,12 @@ object OrderCommands {
 
     suspend fun addPayment(payment: Payment, paymentId: String, id: DocumentID, store: DittoStore) {
         store.execute(
-            "UPDATE pos_orders SET payments.${quoteDqlIdentifier(paymentId)} = deserialize_json(:payment) WHERE _id.id = :id AND _id.locationId = :locationId",
+            """
+            UPDATE pos_orders
+            SET payments.${quoteDqlIdentifier(paymentId)} = deserialize_json(:payment)
+            WHERE _id.id = :id
+                AND _id.locationId = :locationId
+            """.trimIndent(),
             mapOf("payment" to payment.dittoJsonString(), "id" to id.id, "locationId" to id.locationId)
         )
     }
@@ -55,7 +64,12 @@ object OrderCommands {
     suspend fun updateStatus(status: OrderStatus, id: DocumentID, store: DittoStore, at: Instant = Clock.System.now()) {
         val (timestamp, value) = StatusLogDerivation.entry(status, at)
         store.execute(
-            "UPDATE pos_orders SET status_log.${quoteDqlIdentifier(timestamp)} = :status WHERE _id.id = :id AND _id.locationId = :locationId",
+            """
+            UPDATE pos_orders
+            SET status_log.${quoteDqlIdentifier(timestamp)} = :status
+            WHERE _id.id = :id
+                AND _id.locationId = :locationId
+            """.trimIndent(),
             mapOf("status" to value, "id" to id.id, "locationId" to id.locationId)
         )
     }

@@ -4,7 +4,11 @@ import Foundation
 enum OrderCommands {
     static func upsert(_ order: Order, store: DittoStore) async throws {
         try await store.execute(
-            query: "INSERT INTO \(photoCollection(order.cart)) DOCUMENTS (deserialize_json(:json)) ON ID CONFLICT DO UPDATE_LOCAL_DIFF",
+            query: """
+                INSERT INTO \(photoCollection(order.cart))
+                DOCUMENTS (deserialize_json(:json))
+                ON ID CONFLICT DO UPDATE_LOCAL_DIFF
+                """,
             arguments: ["json": try order.dittoJSONString()])
     }
 
@@ -26,7 +30,12 @@ enum OrderCommands {
 
     static func addPayment(_ payment: Payment, paymentId: String, to id: DocumentID, executor: any DittoQueryExecuting & Sendable) async throws {
         try await executor.execute(
-            query: "UPDATE pos_orders SET payments.\(quoteDQLIdentifier(paymentId)) = deserialize_json(:payment) WHERE _id.id = :id AND _id.locationId = :locationId",
+            query: """
+                UPDATE pos_orders
+                SET payments.\(quoteDQLIdentifier(paymentId)) = deserialize_json(:payment)
+                WHERE _id.id = :id
+                    AND _id.locationId = :locationId
+                """,
             arguments: ["payment": try payment.dittoJSONString(), "id": id.id, "locationId": id.locationId]
         )
     }
@@ -45,7 +54,12 @@ enum OrderCommands {
     static func updateStatus(_ status: OrderStatus, of id: DocumentID, at date: Date = Date(), executor: any DittoQueryExecuting & Sendable) async throws {
         let entry = StatusLogDerivation.entry(status, at: date)
         try await executor.execute(
-            query: "UPDATE pos_orders SET status_log.\(quoteDQLIdentifier(entry.timestamp)) = :status WHERE _id.id = :id AND _id.locationId = :locationId",
+            query: """
+                UPDATE pos_orders
+                SET status_log.\(quoteDQLIdentifier(entry.timestamp)) = :status
+                WHERE _id.id = :id
+                    AND _id.locationId = :locationId
+                """,
             arguments: ["status": entry.status, "id": id.id, "locationId": id.locationId]
         )
     }
