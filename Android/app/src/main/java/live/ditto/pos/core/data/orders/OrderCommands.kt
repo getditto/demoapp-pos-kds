@@ -61,7 +61,8 @@ object OrderCommands {
             for ((itemId, delta) in stockDeltas) {
                 transaction.execute(
                     """
-                    UPDATE ${SaleItem.COLLECTION_NAME} APPLY quantity INCREMENT BY :delta
+                    UPDATE ${SaleItem.COLLECTION_NAME}
+                    APPLY quantity INCREMENT BY :delta
                     WHERE _id.id = :id AND _id.locationId = :locationId
                     """.trimIndent(),
                     mapOf("delta" to delta, "id" to itemId.id, "locationId" to itemId.locationId)

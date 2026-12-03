@@ -49,7 +49,8 @@ enum OrderCommands {
             for (itemId, delta) in stockDeltas {
                 try await transaction.execute(
                     query: """
-                        UPDATE \(SaleItem.collectionName) APPLY quantity INCREMENT BY :delta
+                        UPDATE \(SaleItem.collectionName)
+                        APPLY quantity INCREMENT BY :delta
                         WHERE _id.id = :id AND _id.locationId = :locationId
                         """,
                     arguments: ["delta": delta, "id": itemId.id, "locationId": itemId.locationId])
