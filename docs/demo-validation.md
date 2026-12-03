@@ -34,7 +34,7 @@ all devices participating in a demo need updated builds.
 | Open the location picker with an active cart. Cancel, then reopen and confirm a different location. | Cancel preserves the old cart/location. Confirm returns its stock and cancels it once before activating the destination. |
 | Switch with an empty, paid or already canceled cart, or select the current location. | No extra stock return. |
 | Disconnect two devices that both know an item has one available unit. Reserve it on each and reconnect. | Merged stock can become -1. Add and payment show the shortage; neither silently discards the cart. Manual stock correction or removing held units lets the demo proceed. |
-| Change locations, cross midnight and exercise the existing daily cleanup. | The existing subscription/eviction window still bounds local orders. Eviction or observer cancellation never returns stock. A missing selected order follows the normal new-cart path. |
+| Leave the selected unpaid cart overnight and exercise daily cleanup when due. | Cleanup cancels this device's selected expired unpaid cart and returns its reserved units before eviction. Reopening or overlapping cleanup does not return them twice. Paid/canceled/newer selections and cached peer carts do not restock. The existing cutoff/cadence and normal new-cart path remain. |
 | Start fresh devices separately, then let them meet. Restart after editing/deleting starter items. | The deterministic starter menu does not double initial stock or overwrite edits, deletions, custom items or removed photos. |
 
 ## Photos, navigation and accessibility
