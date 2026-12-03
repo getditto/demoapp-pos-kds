@@ -25,16 +25,16 @@ object CartReservations {
     fun decreasing(lineId: String, order: Order, catalog: List<SaleItem>, removeLine: Boolean = false): CartChange? {
         if (order.isPaid) return null
         val line = order.cart[lineId] ?: return null
-        val returned = if (removeLine) line.qty else 1
+        val returned = if (removeLine) line.qty else 1L
         val remaining = line.qty - returned
         val id = DocumentID(line.saleItemId, order.documentId.locationId)
-        val deltas = if (catalog.any { it.documentId == id }) mapOf(id to returned.toLong()) else emptyMap()
+        val deltas = if (catalog.any { it.documentId == id }) mapOf(id to returned) else emptyMap()
         return CartChange(order.documentId, updatedLines = if (remaining > 0) mapOf(lineId to line.copy(qty = remaining)) else emptyMap(), removedLines = if (remaining > 0) emptyList() else listOf(lineId), stockDeltas = deltas)
     }
 
     fun clearing(order: Order, cancel: Boolean = false): CartChange? {
         if (order.isPaid || order.cart.isEmpty()) return null
-        val deltas = order.cart.values.groupBy { DocumentID(it.saleItemId, order.documentId.locationId) }.mapValues { (_, lines) -> lines.sumOf { it.qty.toLong() } }
+        val deltas = order.cart.values.groupBy { DocumentID(it.saleItemId, order.documentId.locationId) }.mapValues { (_, lines) -> lines.sumOf { it.qty } }
         return CartChange(order.documentId, removedLines = order.cart.keys.toList(), stockDeltas = deltas, status = if (cancel) OrderStatus.CANCELED else null)
     }
 

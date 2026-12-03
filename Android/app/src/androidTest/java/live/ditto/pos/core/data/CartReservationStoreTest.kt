@@ -52,20 +52,20 @@ class CartReservationStoreTest {
             val replacement = PhotoPreparation.prepare(PhotoTestImages.png(Color.BLUE))
             val replacementAttachment = PhotoAttachments.importPhoto(replacement.data, replacement.mimeType, ditto.store)
             val item = readItem(id)
-            for (count in 1..2) {
+            for (count in 1L..2L) {
                 orders.apply(requireNotNull(CartReservations.adding(readItem(id), order)))
                 order = read(order.documentId)
-                assertEquals((2 - count).toLong(), readItem(id).quantity)
+                assertEquals(2L - count, readItem(id).quantity)
                 assertEquals(1, order.cart.size)
                 assertEquals(count, order.cart.values.single().qty)
                 assertEquals(item.image, order.cart.values.single().image)
-                if (count == 1) {
+                if (count == 1L) {
                     catalog.updateMetadata(SaleItemMetadata(id, "Updated", Price(250)))
                     PhotoAttachments.replace(replacementAttachment, id, ditto.store)
                 }
             }
             assertEquals("Recorded", order.cart.values.single().name)
-            assertEquals(100, order.cart.values.single().price.amount)
+            assertEquals(100L, order.cart.values.single().price.amount)
             val zero = readItem(id)
             assertTrue(CartReservations.canPay(order, listOf(zero)))
             assertNull(CartReservations.adding(zero, order))
@@ -80,7 +80,7 @@ class CartReservationStoreTest {
             orders.apply(decrease)
             order = read(order.documentId)
             assertEquals(1L, readItem(id).quantity)
-            assertEquals(1, order.cart.values.single().qty)
+            assertEquals(1L, order.cart.values.single().qty)
             val statusBeforeClear = order.statusLog
             orders.apply(requireNotNull(CartReservations.clearing(order)))
             order = read(order.documentId)
@@ -92,7 +92,7 @@ class CartReservationStoreTest {
             order = read(order.documentId)
             assertEquals(PhotoAttachments.reference(replacementAttachment), order.cart.values.single().image)
             assertEquals("Updated", order.cart.values.single().name)
-            assertEquals(250, order.cart.values.single().price.amount)
+            assertEquals(250L, order.cart.values.single().price.amount)
             orders.addPayment(Payment(PaymentType.CASH, order.total), "cash", order.documentId)
             val paid = read(order.documentId)
             assertTrue(paid.isPaid)
