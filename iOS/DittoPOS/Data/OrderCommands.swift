@@ -12,22 +12,6 @@ enum OrderCommands {
             arguments: ["json": try order.dittoJSONString()])
     }
 
-    private static func photoCollection(_ lines: [String: CartLineItem]) -> String {
-        let photos = lines.compactMap { lineId, line in
-            line.image == nil ? nil : "\(quoteDQLIdentifier(lineId)) MAP(image ATTACHMENT)"
-        }
-        guard !photos.isEmpty else { return Order.collectionName }
-        // Even with strict mode off, DQL needs parent MAPs to declare a nested ATTACHMENT.
-        // https://docs.ditto.live/dql/types-and-definitions
-        return """
-            COLLECTION \(Order.collectionName) (
-                cart MAP(
-                    \(photos.joined(separator: ",\n        "))
-                )
-            )
-            """
-    }
-
     static func apply(_ change: CartChange, store: DittoStore) async throws {
         let id = change.orderId
         var assignments: [String] = []
@@ -103,4 +87,19 @@ enum OrderCommands {
         )
     }
 
+    private static func photoCollection(_ lines: [String: CartLineItem]) -> String {
+        let photos = lines.compactMap { lineId, line in
+            line.image == nil ? nil : "\(quoteDQLIdentifier(lineId)) MAP(image ATTACHMENT)"
+        }
+        guard !photos.isEmpty else { return Order.collectionName }
+        // Even with strict mode off, DQL needs parent MAPs to declare a nested ATTACHMENT.
+        // https://docs.ditto.live/dql/types-and-definitions
+        return """
+            COLLECTION \(Order.collectionName) (
+                cart MAP(
+                    \(photos.joined(separator: ",\n        "))
+                )
+            )
+            """
+    }
 }

@@ -25,22 +25,6 @@ object OrderCommands {
         )
     }
 
-    private fun photoCollection(lines: Map<String, CartLineItem>): String {
-        val photos = lines.mapNotNull { (lineId, line) ->
-            if (line.image == null) null else "${quoteDqlIdentifier(lineId)} MAP(image ATTACHMENT)"
-        }
-        if (photos.isEmpty()) return Order.COLLECTION_NAME
-        // Even with strict mode off, DQL needs parent MAPs to declare a nested ATTACHMENT.
-        // https://docs.ditto.live/dql/types-and-definitions
-        return """
-            COLLECTION ${Order.COLLECTION_NAME} (
-                cart MAP(
-                    ${photos.joinToString(",\n                    ")}
-                )
-            )
-        """.trimIndent()
-    }
-
     suspend fun apply(change: CartChange, store: DittoStore) {
         val id = change.orderId
         val assignments = mutableListOf<String>()
@@ -112,4 +96,19 @@ object OrderCommands {
         )
     }
 
+    private fun photoCollection(lines: Map<String, CartLineItem>): String {
+        val photos = lines.mapNotNull { (lineId, line) ->
+            if (line.image == null) null else "${quoteDqlIdentifier(lineId)} MAP(image ATTACHMENT)"
+        }
+        if (photos.isEmpty()) return Order.COLLECTION_NAME
+        // Even with strict mode off, DQL needs parent MAPs to declare a nested ATTACHMENT.
+        // https://docs.ditto.live/dql/types-and-definitions
+        return """
+            COLLECTION ${Order.COLLECTION_NAME} (
+                cart MAP(
+                    ${photos.joinToString(",\n                    ")}
+                )
+            )
+        """.trimIndent()
+    }
 }
