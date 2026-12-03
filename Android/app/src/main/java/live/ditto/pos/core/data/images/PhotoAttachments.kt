@@ -3,6 +3,7 @@ package live.ditto.pos.core.data.images
 import com.ditto.kotlin.DittoAttachment
 import com.ditto.kotlin.DittoStore
 import live.ditto.pos.core.data.DocumentID
+import live.ditto.pos.core.data.SaleItem
 import java.io.ByteArrayInputStream
 
 object PhotoAttachments {
@@ -19,7 +20,7 @@ object PhotoAttachments {
     suspend fun replace(attachment: DittoAttachment, id: DocumentID, store: DittoStore) {
         store.execute(
             """
-                UPDATE COLLECTION sale_items (image ATTACHMENT) SET image = :image
+                UPDATE COLLECTION ${SaleItem.COLLECTION_NAME} (image ATTACHMENT) SET image = :image
                 WHERE _id.id = :id AND _id.locationId = :locationId
             """.trimIndent(),
             mapOf("image" to attachment, "id" to id.id, "locationId" to id.locationId)
@@ -29,7 +30,7 @@ object PhotoAttachments {
     suspend fun remove(id: DocumentID, store: DittoStore) {
         store.execute(
             """
-                UPDATE COLLECTION sale_items (image ATTACHMENT) UNSET image
+                UPDATE COLLECTION ${SaleItem.COLLECTION_NAME} (image ATTACHMENT) UNSET image
                 WHERE _id.id = :id AND _id.locationId = :locationId
             """.trimIndent(),
             mapOf("id" to id.id, "locationId" to id.locationId)

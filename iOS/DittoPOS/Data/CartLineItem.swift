@@ -11,20 +11,18 @@ import Foundation
 struct CartLineItem: Codable, Hashable, Equatable, Sendable {
     let saleItemId: String
     let name: String
-    let imageName: String?
     let price: Price
     var qty: Int
     let createdAt: Date
     let image: PhotoReference?
 
     private enum CodingKeys: String, CodingKey {
-        case saleItemId, name, imageName, price, qty, createdAt, image
+        case saleItemId, name, price, qty, createdAt, image
     }
 
     init(
         saleItemId: String,
         name: String,
-        imageName: String? = nil,
         price: Price,
         qty: Int = 1,
         createdAt: Date = Date(),
@@ -32,7 +30,6 @@ struct CartLineItem: Codable, Hashable, Equatable, Sendable {
     ) {
         self.saleItemId = saleItemId
         self.name = name
-        self.imageName = imageName
         self.price = price
         self.qty = qty
         self.createdAt = createdAt
@@ -43,7 +40,6 @@ struct CartLineItem: Codable, Hashable, Equatable, Sendable {
         self.init(
             saleItemId: saleItem.documentId.id,
             name: saleItem.name,
-            imageName: saleItem.imageName,
             price: saleItem.price,
             qty: qty,
             image: saleItem.image
