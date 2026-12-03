@@ -37,6 +37,7 @@ object AppTypography {
     val pageTitle = TextStyle(fontFamily = FontFamily(Font(R.font.chakra_petch_regular)), fontWeight = FontWeight.Normal, fontSize = 28.sp, lineHeight = 34.sp)
     val action = TextStyle(fontFamily = monoFont, fontSize = 14.sp, lineHeight = 20.sp)
     val quantity = TextStyle(fontFamily = monoFont, fontSize = 17.sp, lineHeight = 24.sp, fontWeight = FontWeight.Medium)
+    val largeNumber = TextStyle(fontFamily = monoFont, fontSize = 32.sp, lineHeight = 40.sp, fontWeight = FontWeight.SemiBold)
     val styles = Typography(
         displayLarge = pageTitle, displayMedium = pageTitle, displaySmall = pageTitle,
         headlineLarge = pageTitle, headlineMedium = pageTitle, headlineSmall = pageTitle,

@@ -20,6 +20,7 @@ public enum AppTypography {
     public static var caption: Font { font("Geist-Regular", size: 12, relativeTo: .caption) }
     public static var footnote: Font { font("Geist-Regular", size: 13, relativeTo: .footnote) }
     public static var action: Font { font("GeistMono-Regular", size: 14, relativeTo: .callout) }
+    public static var largeNumber: Font { font("GeistMono-Regular", size: 32, relativeTo: .largeTitle).weight(.semibold) }
     public static let quantitySize: CGFloat = 17
     public static var quantity: Font { font("GeistMono-Regular", size: quantitySize, relativeTo: .body).weight(.medium) }
 

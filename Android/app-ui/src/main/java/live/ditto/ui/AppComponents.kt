@@ -137,7 +137,7 @@ fun AppChoiceRow(title: String, selected: Boolean, onClick: () -> Unit, modifier
 }
 
 @Composable
-fun AppHeader(title: String, modifier: Modifier = Modifier, expanded: Boolean = false, trailing: @Composable RowScope.() -> Unit = {}) {
+fun AppHeader(title: String, modifier: Modifier = Modifier, expanded: Boolean = false, backAction: (() -> Unit)? = null, trailing: @Composable RowScope.() -> Unit = {}) {
     val layout = AppHeaderLayout(expanded)
     Column(modifier.fillMaxWidth().background(MaterialTheme.colorScheme.background).padding(horizontal = layout.horizontalPadding, vertical = layout.verticalPadding)) {
         Row(Modifier.fillMaxWidth().heightIn(min = layout.height), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(AppLayout.padding)) {
@@ -146,7 +146,12 @@ fun AppHeader(title: String, modifier: Modifier = Modifier, expanded: Boolean = 
             trailing()
         }
         if (!layout.expanded) {
-            Box(Modifier.heightIn(min = AppLayout.pageTitleHeight), contentAlignment = Alignment.CenterStart) { Text(title, style = AppTypography.pageTitle) }
+            Row(Modifier.heightIn(min = AppLayout.pageTitleHeight), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(AppLayout.gap)) {
+                if (backAction != null) {
+                    androidx.compose.material3.IconButton(onClick = backAction) { AppIcon(R.drawable.phosphor_arrow_left, description = "Back") }
+                }
+                Text(title, style = AppTypography.pageTitle)
+            }
         }
     }
 }

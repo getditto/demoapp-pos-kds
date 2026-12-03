@@ -6,6 +6,7 @@ struct MainView: View {
     @EnvironmentObject var saleItemsRepository: SaleItemsRepository
     @EnvironmentObject var locationsRepository: LocationsRepository
     @StateObject private var viewModel: MainViewModel
+    @State private var showingCart = false
 
     init(locationsRepository: LocationsRepository) {
         _viewModel = StateObject(wrappedValue: MainViewModel(locationsRepository: locationsRepository))
@@ -13,10 +14,10 @@ struct MainView: View {
 
     var body: some View {
         AppShell(selectedTab: $viewModel.selectedTab, needsLocation: viewModel.needsLocation,
-                 location: locationsRepository.currentLocation?.name) {
+                 location: locationsRepository.currentLocation?.name, showingCart: showingCart, onBackToMenu: { showingCart = false }) {
             POSView(ordersRepository: ordersRepository, saleItemsRepository: saleItemsRepository,
                     locationsRepository: locationsRepository,
-                    isActive: scenePhase == .active && viewModel.selectedTab == .pos)
+                    isActive: scenePhase == .active && viewModel.selectedTab == .pos, showingCart: $showingCart)
         } kds: {
             KDSView(ordersRepository: ordersRepository,
                     isActive: scenePhase == .active && viewModel.selectedTab == .kds)

@@ -61,12 +61,12 @@ class ProductPhotoTest {
             compose.waitUntil { compose.onAllNodes(androidx.compose.ui.test.hasText("Pie")).fetchSemanticsNodes().isNotEmpty() }
             val initialCard = compose.onNodeWithText("Burger").fetchSemanticsNode().boundsInRoot
             val initialFollowingRow = compose.onNodeWithText("Pie").fetchSemanticsNode().boundsInRoot
-            PhotoAttachments.importPhoto(PhotoTestImages.stockPhoto, "image/png", ditto.store).use { photo ->
+            PhotoAttachments.importPhoto(PhotoTestImages.png(Color.RED), "image/png", ditto.store).use { photo ->
                 PhotoAttachments.replace(photo, id, ditto.store)
                 compose.waitUntil(5_000) {
-                    val pixels = compose.onNodeWithText("Burger").captureToImage().toPixelMap()
-                    val pixel = pixels[pixels.width / 2, pixels.height / 3]
-                    pixel.red > pixel.green + 0.1f && pixel.green > pixel.blue + 0.05f
+                    val pixels = compose.onNodeWithTag("product-photo-burger", useUnmergedTree = true).captureToImage().toPixelMap()
+                    val pixel = pixels[pixels.width / 2, pixels.height / 2]
+                    pixel.red > 0.99f && pixel.green < 0.01f && pixel.blue < 0.01f
                 }
                 assertEquals(initialCard, compose.onNodeWithText("Burger").fetchSemanticsNode().boundsInRoot)
                 assertEquals(initialFollowingRow, compose.onNodeWithText("Pie").fetchSemanticsNode().boundsInRoot)

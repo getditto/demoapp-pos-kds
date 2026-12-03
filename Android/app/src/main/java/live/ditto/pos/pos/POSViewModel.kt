@@ -95,7 +95,8 @@ constructor(
             currentOrderTitle = order.title,
             orderItems = order.sortedLineItems.map { OrderItemUiModel.from(it, order.documentId) },
             orderTotal = order.total.formatted(),
-            saleItems = items.map(SaleItemUiModel::from)
+            saleItems = items.map(SaleItemUiModel::from),
+            isPaid = order.isPaid
         )
     }.stateIn(
         viewModelScope,
@@ -165,5 +166,14 @@ data class PosUiState(
     val orderTotal: String,
     val saleItems: List<SaleItemUiModel>,
     val isLoading: Boolean = false,
-    val currentOrderTitle: String = ""
-)
+    val currentOrderTitle: String = "",
+    val isPaid: Boolean = false
+) {
+    val itemCountLabel: String get() = "${saleItems.size} ${if (saleItems.size == 1) "item" else "items"}"
+    val units: Int get() = orderItems.sumOf { it.line?.qty ?: 1 }
+    val canOpenCart: Boolean get() = units > 0
+    val canCheckout: Boolean get() = canOpenCart && !isPaid
+    val cartAction: String get() = if (canOpenCart) "VIEW CART · $units ${if (units == 1) "ITEM" else "ITEMS"} · $orderTotal" else "CART IS EMPTY"
+    val payAction: String get() = "${if (isPaid) "PAID" else "PAY"} $orderTotal"
+    val orderTitle: String get() = "Order #$currentOrderTitle"
+}

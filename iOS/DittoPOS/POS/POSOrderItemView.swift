@@ -9,35 +9,38 @@ import AppUI
 import DittoSwift
 import SwiftUI
 
-struct POSOrderItemView: View, Identifiable {
-    let lineItemId: String
-    let item: CartLineItem
-    let orderID: DocumentID
+struct POSOrderItemView: View {
+    let viewModel: POSOrderLineViewModel
     let store: DittoStore
-    nonisolated var id: String { lineItemId }
 
     var body: some View {
-        ViewThatFits(in: .horizontal) {
-            HStack {
-                photo
-                Text(item.name).fixedSize()
-                Spacer()
-                Text(item.price.description).fixedSize()
-            }
-            HStack {
-                photo
-                VStack(alignment: .leading, spacing: AppLayout.smallGap) {
-                    Text(item.name)
-                    Text(item.price.description).fixedSize()
+        AppSurface(style: .outlined) {
+            VStack(alignment: .leading, spacing: AppLayout.mediumGap) {
+                HStack(spacing: AppLayout.gap) {
+                    photo
+                    VStack(alignment: .leading, spacing: AppLayout.smallGap) {
+                        Text(viewModel.name).font(AppTypography.body.weight(.medium))
+                        Text(viewModel.unitPrice).font(AppTypography.footnote).foregroundStyle(AppColors.secondaryText)
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
                 }
-                .frame(maxWidth: .infinity, alignment: .leading)
+                ViewThatFits(in: .horizontal) {
+                    HStack {
+                        Text(viewModel.quantity)
+                        Spacer()
+                        Text(viewModel.total)
+                    }
+                    VStack(alignment: .leading, spacing: AppLayout.gap) {
+                        Text(viewModel.quantity)
+                        Text(viewModel.total)
+                    }
+                }.font(AppTypography.body)
             }
         }
-        .font(AppTypography.body)
     }
 
     private var photo: some View {
-        OrderLinePhotoView(line: item, orderID: orderID, store: store)
+        OrderLinePhotoView(line: viewModel.line, orderID: viewModel.orderID, store: store)
             .frame(width: AppLayout.thumbnailSize, height: AppLayout.thumbnailSize)
     }
 }

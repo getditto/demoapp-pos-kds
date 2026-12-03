@@ -5,6 +5,7 @@
 //  Copyright © 2026 DittoLive Incorporated. All rights reserved.
 //
 
+import AppUI
 import SwiftUI
 
 enum POSColumnLayout {
@@ -16,12 +17,7 @@ enum POSColumnLayout {
     }
 }
 
-/// Places the sale item grid and the current order side by side.
-///
-/// Widths come from the space this view is given, not from the screen size.
-/// That space already excludes the safe area (Dynamic Island, notch, side
-/// tab bars) and follows the window size (iPad windows, iPhone Duo), and it
-/// updates on rotation and resizing without listening for device rotation.
+/// Use the available window width so resized windows and safe areas keep both columns visible.
 struct POSSplitLayout<Menu: View, Order: View>: View {
     private let menu: Menu
     private let order: Order
@@ -33,11 +29,9 @@ struct POSSplitLayout<Menu: View, Order: View>: View {
 
     var body: some View {
         GeometryReader { proxy in
-            HStack {
+            HStack(spacing: AppLayout.expandedPadding) {
                 menu
                     .frame(maxWidth: .infinity)
-
-                Divider()
 
                 order
                     .frame(width: POSColumnLayout.orderWidth(for: proxy.size.width))

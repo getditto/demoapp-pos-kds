@@ -170,6 +170,8 @@
 		C1600000000000000000C002 /* InventoryRowViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1600000000000000000A002; };
 		C1350000000000000000B003 /* InventoryItemRow.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1350000000000000000A003; };
 		C1350000000000000000C003 /* InventoryItemRow.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1350000000000000000A003; };
+		C1380000000000000000B001 /* POSPresentation.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1380000000000000000A001 /* POSPresentation.swift */; };
+		C1380000000000000000C001 /* POSPresentation.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1380000000000000000A001 /* POSPresentation.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -271,6 +273,7 @@
 		C1350000000000000000A002 /* InventoryView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DittoPOS/Inventory/InventoryView.swift; sourceTree = SOURCE_ROOT; };
 		C1600000000000000000A002 /* InventoryRowViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DittoPOS/Inventory/InventoryRowViewModel.swift; sourceTree = SOURCE_ROOT; };
 		C1350000000000000000A003 /* InventoryItemRow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DittoPOS/Inventory/InventoryItemRow.swift; sourceTree = SOURCE_ROOT; };
+		C1380000000000000000A001 /* POSPresentation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = POSPresentation.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
@@ -329,6 +332,7 @@
 			isa = PBXGroup;
 			children = (
 				14DECF142A3CCAB6005BC2AE /* POSViewModel.swift */,
+				C1380000000000000000A001 /* POSPresentation.swift */,
 				14DECF1A2A3D13CF005BC2AE /* POSGridView.swift */,
 				14FFFEEE2A43639A00DD6806 /* POSOrderItemView.swift */,
 				14039BED2A465F37001903ED /* POSOrderTotalView.swift */,
@@ -792,6 +796,7 @@
 				C1330000000000000000B005 /* SettingsContent.swift in Sources */,
 				14DECF1B2A3D13CF005BC2AE /* POSGridView.swift in Sources */,
 				14DECF152A3CCAB6005BC2AE /* POSViewModel.swift in Sources */,
+				C1380000000000000000B001 /* POSPresentation.swift in Sources */,
 				14FFFEEF2A43639A00DD6806 /* POSOrderItemView.swift in Sources */,
 				14DECF082A3A7F76005BC2AE /* Order.swift in Sources */,
 				14DECF0D2A3BDC27005BC2AE /* POSView.swift in Sources */,
@@ -830,6 +835,7 @@
 				C1340000000000000000D004 /* LocationsRepository.swift in Sources */,
 				C1340000000000000000D005 /* MainViewModel.swift in Sources */,
 				C1340000000000000000D002 /* POSViewModel.swift in Sources */,
+				C1380000000000000000C001 /* POSPresentation.swift in Sources */,
 				C0020000000000000000B002 /* POSSplitLayout.swift in Sources */,
 				C1340000000000000000D001 /* SaleItemsRepository.swift in Sources */,
 				C15600000000000000000002 /* SettingsModel.swift in Sources */,

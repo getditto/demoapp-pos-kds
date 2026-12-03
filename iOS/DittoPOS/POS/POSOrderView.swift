@@ -12,49 +12,24 @@ struct POSOrderView: View {
     @EnvironmentObject var viewModel: POSViewModel
 
     var body: some View {
-        VStack(spacing: 0) {
-            orderContent.padding(8)
-            POSOrderTotalView()
-        }
-    }
-
-    private var orderContent: some View {
-        VStack(spacing: 0) {
-            Text(viewModel.orderTitle)
-                .font(AppTypography.body)
-                .padding(.bottom, 8)
-            divider()
-                .padding(.bottom, 8)
-
-            ScrollViewReader { proxy in
-                ScrollView(showsIndicators: false) {
-                    Section {
+        VStack(alignment: .leading, spacing: AppLayout.mediumGap) {
+            Text(viewModel.presentation.orderTitle).font(AppTypography.footnote).foregroundStyle(AppColors.secondaryText)
+            if viewModel.orderItems.isEmpty {
+                AppEmptyState("Your cart is empty", message: "Add items from the menu to start an order.", icon: "shopping-cart", style: .large)
+            } else {
+                ScrollView {
+                    LazyVStack(spacing: AppLayout.mediumGap) {
                         ForEach(viewModel.orderItems, id: \.id) { entry in
                             if let orderID = viewModel.currentOrder?.documentId {
-                                POSOrderItemView(lineItemId: entry.id, item: entry.item, orderID: orderID, store: viewModel.photoStore)
+                                POSOrderItemView(viewModel: POSOrderLineViewModel(id: entry.id, line: entry.item, orderID: orderID), store: viewModel.photoStore)
                             }
-                            divider()
-                        }
-                        .onChange(of: viewModel.orderItems.count) { _ in
-                            if let last = viewModel.orderItems.last?.id {
-                                withAnimation { proxy.scrollTo(last, anchor: .top) }
-                            }
-                        }
-                        .onRotate { _ in
-                            withAnimation { scrollToBottom(proxy: proxy) }
                         }
                     }
                 }
+                .frame(maxHeight: .infinity)
             }
-            .padding(.bottom, 4)
-            .listStyle(.plain)
+            POSOrderTotalView()
         }
-    }
-
-    func scrollToBottom(proxy: ScrollViewProxy) {
-        guard let config = viewModel.scrollToBottomConfig() else { return }
-        DispatchQueue.main.asyncAfter(deadline: .now() + config.delay) {
-            withAnimation { proxy.scrollTo(config.id, anchor: .bottom) }
-        }
+        .padding(AppLayout.padding)
     }
 }
