@@ -6,7 +6,9 @@ import androidx.lifecycle.ViewModelStore
 import androidx.lifecycle.ViewModelStoreOwner
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.coroutineScope
@@ -29,6 +31,10 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import kotlin.time.Duration.Companion.days
+import kotlin.time.Duration.Companion.hours
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Instant
 
 class CartReservationStoreTest {
     @Test
@@ -158,4 +164,76 @@ class CartReservationStoreTest {
             }
         }
     }
+
+    @Test
+    fun evictionReturnsOnlyExpiredSelectedCartReservationsOnce() = runBlocking {
+        TestDitto.withInstance {
+            val midnight = Instant.parse("2026-04-01T00:00:00.000Z")
+            var now = midnight + 12.hours
+            val orders = repository(clock = { now })
+            val catalog = catalog()
+            val itemId = DocumentID("coffee", "A")
+            val foreignId = itemId.copy(locationId = "B")
+            for ((id, quantity) in listOf(itemId to 2L, foreignId to 9L)) {
+                catalog.create(SaleItemCreation(SaleItemMetadata(id, "Coffee", Price(100)), quantity))
+            }
+            val recorded = CartLineItem(itemId.id, "Coffee", Price(100), qty = 2, createdAt = midnight)
+            val selected = Order.new("A", createdAt = midnight).copy(cart = mapOf("first" to recorded, "second" to recorded.copy(qty = 3), "deleted" to recorded.copy(saleItemId = "deleted", qty = 1)))
+            val peer = selected.copy(documentId = selected.documentId.copy(locationId = "B"), cart = mapOf("peer" to recorded))
+            val other = Order.new("A", createdAt = midnight).addingCartLineItem(recorded, "other")
+            val newer = Order.new("A", createdAt = midnight + 1.milliseconds).addingCartLineItem(recorded, "newer")
+            for (order in listOf(selected, peer, other, newer)) orders.upsert(order)
+            val preservedNewer = read(newer.documentId)
+
+            coroutineScope {
+                val firstCleanup = async(start = CoroutineStart.UNDISPATCHED) { orders.runEvictionIfDue(selectedCartId = selected.documentId) }
+                val secondCleanup = async(start = CoroutineStart.UNDISPATCHED) { orders.runEvictionIfDue(selectedCartId = selected.documentId) }
+                firstCleanup.await()
+                secondCleanup.await()
+            }
+            assertEquals(7L, item(itemId).quantity)
+            assertEquals(9L, item(foreignId).quantity)
+            val retained = ditto.store.execute("SELECT * FROM pos_orders_v2") { it.decode<Order>() }
+            assertEquals(listOf(preservedNewer), retained)
+            ditto.store.execute("SELECT * FROM sale_items_v2") { assertEquals("Canceling a deleted product must not recreate it", 2, it.items.size) }
+            assertTrue(ditto.store.observers.isEmpty())
+
+            orders.runEvictionIfDue(selectedCartId = selected.documentId)
+            now += 1.days
+            orders.runEvictionIfDue(selectedCartId = selected.documentId)
+            assertEquals(7L, item(itemId).quantity)
+        }
+    }
+
+    @Test
+    fun evictionKeepsStockForPaidCanceledMissingNewerAndNotYetDueSelections() = runBlocking {
+        for (scenario in listOf("paid", "canceled", "missing", "newer", "not-due", "empty")) {
+            TestDitto.withInstance {
+                val midnight = Instant.parse("2026-04-01T00:00:00.000Z")
+                val now = midnight + 12.hours
+                if (scenario == "not-due") preferences.edit().putLong("v2.lastEvictionAt", now.toEpochMilliseconds()).commit()
+                val orders = repository(now)
+                val catalog = catalog()
+                val id = DocumentID("coffee", "A")
+                catalog.create(SaleItemCreation(SaleItemMetadata(id, "Coffee", Price(100)), 2))
+                var selected = Order.new("A", createdAt = if (scenario == "newer") midnight + 1.milliseconds else midnight)
+                if (scenario != "empty") selected = selected.addingCartLineItem(CartLineItem(id.id, "Coffee", Price(100)), "line")
+                if (scenario == "paid") selected = selected.addingPayment(Payment(PaymentType.CASH, selected.total), "cash")
+                if (scenario == "canceled") selected = selected.appendingStatus(OrderStatus.CANCELED)
+                if (scenario != "missing") orders.upsert(selected)
+
+                orders.runEvictionIfDue(selectedCartId = selected.documentId)
+                assertEquals(scenario, 2L, item(id).quantity)
+                ditto.store.execute("SELECT * FROM pos_orders_v2") { assertEquals(scenario, if (scenario in listOf("newer", "not-due")) 1 else 0, it.items.size) }
+            }
+        }
+    }
+
+    private suspend fun TestDitto.item(id: DocumentID): SaleItem = ditto.store.execute(
+        """
+        SELECT * FROM sale_items_v2
+        WHERE _id.id = :id AND _id.locationId = :locationId
+        """.trimIndent(),
+        mapOf("id" to id.id, "locationId" to id.locationId)
+    ) { it.decode<SaleItem>().single() }
 }

@@ -49,7 +49,7 @@ struct DittoPOS: App {
                 .environmentObject(saleItemsRepository)
                 .task {
                     await DemoSeeder(store: DittoManager.shared.ditto.store).seedAll()
-                    try! await ordersRepository.runEvictionIfDue()
+                    try! await ordersRepository.runEvictionIfDue(selectedCartId: cartSession.selectedId)
                 }
         }
     }

@@ -134,6 +134,112 @@ import XCTest
         }
     }
 
+    func testEvictionReturnsOnlyExpiredSelectedCartReservationsOnce() async throws {
+        try await TestDitto.withInstance { ditto in
+            let midnight = try DittoWireDate.date(from: "2026-04-01T00:00:00.000Z")
+            let day: TimeInterval = 24 * 60 * 60
+            var now = midnight.addingTimeInterval(day / 2)
+            var calendar = Calendar(identifier: .gregorian)
+            calendar.timeZone = TimeZone(secondsFromGMT: 0)!
+            let suite = UUID().uuidString
+            let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+            defer { defaults.removePersistentDomain(forName: suite) }
+            let orders = OrdersRepository(
+                ditto: ditto, locationPublisher: Just(nil).eraseToAnyPublisher(), now: { now }, defaults: defaults,
+                calendar: calendar)
+            let catalog = SaleItemsRepository(ditto: ditto, locationPublisher: Just(nil).eraseToAnyPublisher())
+            let itemId = DocumentID(id: "coffee", locationId: "A")
+            let foreignId = DocumentID(id: itemId.id, locationId: "B")
+            for (id, quantity) in [(itemId, Int64(2)), (foreignId, 9)] {
+                try await catalog.create(
+                    SaleItemCreation(
+                        metadata: SaleItemMetadata(documentId: id, name: "Coffee", price: Price(cents: 100)),
+                        initialQuantity: quantity))
+            }
+            let recorded = CartLineItem(
+                saleItemId: itemId.id, name: "Coffee", price: Price(cents: 100), qty: 2, createdAt: midnight)
+            var selected = Order.new(locationId: "A", createdAt: midnight)
+            selected.cart = [
+                "first": recorded,
+                "second": CartLineItem(
+                    saleItemId: itemId.id, name: "Coffee", price: recorded.price, qty: 3, createdAt: midnight),
+                "deleted": CartLineItem(
+                    saleItemId: "deleted", name: "Deleted", price: recorded.price, createdAt: midnight),
+            ]
+            let peer = Order(
+                documentId: DocumentID(id: selected.documentId.id, locationId: "B"), cart: ["peer": recorded],
+                payments: [:], statusLog: selected.statusLog, createdAt: midnight)
+            let other = Order.new(locationId: "A", createdAt: midnight).addingCartLineItem(
+                recorded, lineItemId: "other")
+            let newer = Order.new(locationId: "A", createdAt: midnight.addingTimeInterval(0.001)).addingCartLineItem(
+                recorded, lineItemId: "newer")
+            for order in [selected, peer, other, newer] { try await orders.add(order: order) }
+            let preservedNewer = try await readOrder(newer.documentId, ditto)
+
+            let selectedId = selected.documentId
+            async let firstCleanup: Void = orders.runEvictionIfDue(selectedCartId: selectedId)
+            async let secondCleanup: Void = orders.runEvictionIfDue(selectedCartId: selectedId)
+            _ = try await (firstCleanup, secondCleanup)
+            let returned = try await readItem(itemId, ditto)
+            let untouched = try await readItem(foreignId, ditto)
+            XCTAssertEqual(returned.quantity, 7)
+            XCTAssertEqual(untouched.quantity, 9)
+            let remaining = try await ditto.store.execute(query: "SELECT * FROM pos_orders_v2")
+            let retained: [Order] = try remaining.decode()
+            XCTAssertEqual(retained, [preservedNewer])
+            let catalogResult = try await ditto.store.execute(query: "SELECT * FROM sale_items_v2")
+            XCTAssertEqual(catalogResult.items.count, 2, "Canceling a deleted product must not recreate it")
+            XCTAssertTrue(ditto.store.observers.isEmpty)
+
+            try await orders.runEvictionIfDue(selectedCartId: selected.documentId)
+            now = now.addingTimeInterval(day)
+            try await orders.runEvictionIfDue(selectedCartId: selected.documentId)
+            let repeated = try await readItem(itemId, ditto)
+            XCTAssertEqual(repeated.quantity, 7)
+        }
+    }
+
+    func testEvictionKeepsStockForPaidCanceledMissingNewerAndNotYetDueSelections() async throws {
+        for scenario in ["paid", "canceled", "missing", "newer", "not-due", "empty"] {
+            try await TestDitto.withInstance { ditto in
+                let midnight = try DittoWireDate.date(from: "2026-04-01T00:00:00.000Z")
+                let now = midnight.addingTimeInterval(12 * 60 * 60)
+                var calendar = Calendar(identifier: .gregorian)
+                calendar.timeZone = TimeZone(secondsFromGMT: 0)!
+                let suite = UUID().uuidString
+                let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+                defer { defaults.removePersistentDomain(forName: suite) }
+                if scenario == "not-due" { defaults.set(now.timeIntervalSince1970, forKey: OrderEviction.lastRunKey) }
+                let orders = OrdersRepository(
+                    ditto: ditto, locationPublisher: Just(nil).eraseToAnyPublisher(), now: { now }, defaults: defaults,
+                    calendar: calendar)
+                let catalog = SaleItemsRepository(ditto: ditto, locationPublisher: Just(nil).eraseToAnyPublisher())
+                let id = DocumentID(id: "coffee", locationId: "A")
+                try await catalog.create(
+                    SaleItemCreation(
+                        metadata: SaleItemMetadata(documentId: id, name: "Coffee", price: Price(cents: 100)),
+                        initialQuantity: 2))
+                var selected = Order.new(
+                    locationId: "A", createdAt: scenario == "newer" ? midnight.addingTimeInterval(0.001) : midnight)
+                if scenario != "empty" {
+                    selected = selected.addingCartLineItem(
+                        CartLineItem(saleItemId: id.id, name: "Coffee", price: Price(cents: 100)), lineItemId: "line")
+                }
+                if scenario == "paid" {
+                    selected = selected.addingPayment(Payment(type: .cash, amount: selected.total), paymentId: "cash")
+                }
+                if scenario == "canceled" { selected = selected.appendingStatus(.canceled) }
+                if scenario != "missing" { try await orders.add(order: selected) }
+
+                try await orders.runEvictionIfDue(selectedCartId: selected.documentId)
+                let unchanged = try await readItem(id, ditto)
+                XCTAssertEqual(unchanged.quantity, 2, scenario)
+                let result = try await ditto.store.execute(query: "SELECT * FROM pos_orders_v2")
+                XCTAssertEqual(result.items.count, ["newer", "not-due"].contains(scenario) ? 1 : 0, scenario)
+            }
+        }
+    }
+
     private func readItem(_ id: DocumentID, _ ditto: Ditto) async throws -> SaleItem {
         let result = try await ditto.store.execute(
             query:

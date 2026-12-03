@@ -38,7 +38,8 @@ import Foundation
         let retainedSince = lastRun > 0 ? Date(timeIntervalSince1970: lastRun) : now()
         subscriptionCutoff = DittoWireDate.string(from: calendar.startOfDay(for: retainedSince))
         self.locationPublisher = locationPublisher
-        locationSubscription = locationPublisher
+        locationSubscription =
+            locationPublisher
             .removeDuplicates()
             .sink { [weak self] locationId in
                 self?.setActiveLocation(locationId)
@@ -131,7 +132,8 @@ import Foundation
 
     // MARK: Eviction
 
-    func runEvictionIfDue() async throws {
+    func runEvictionIfDue(selectedCartId: DocumentID? = nil) async throws {
+        guard !isEvicting else { return }
         let eviction = OrderEviction(
             now: now,
             calendar: calendar,
@@ -147,6 +149,9 @@ import Foundation
                     isEvicting = false
                     setActiveLocation(activeLocationId)
                 }
+                if let selectedCartId {
+                    try await cancelCartBeforeEviction(selectedCartId, cutoff: cutoff)
+                }
                 _ = try await store.execute(
                     query: "EVICT FROM \(Order.collectionName) WHERE createdAt <= :TTL",
                     arguments: ["TTL": cutoff]
@@ -155,6 +160,24 @@ import Foundation
             }
         )
         _ = try await eviction.runIfDue()
+    }
+
+    private func cancelCartBeforeEviction(_ id: DocumentID, cutoff: String) async throws {
+        // Other devices release their own carts; local copies must not return those units again.
+        let result = try await store.execute(
+            query: """
+                SELECT *
+                FROM \(Order.collectionName)
+                WHERE _id.id = :id
+                    AND _id.locationId = :locationId
+                    AND createdAt <= :cutoff
+                """,
+            arguments: ["id": id.id, "locationId": id.locationId, "cutoff": cutoff])
+        let orders: [Order] = try result.decode()
+        guard let order = orders.first, let cancellation = CartReservations.clearing(order, cancel: true) else {
+            return
+        }
+        try await apply(cancellation)
     }
 
 }

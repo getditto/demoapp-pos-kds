@@ -196,7 +196,7 @@ class VisibleDemoTest {
                 .addingCartLineItem(CartLineItem("coffee", "Coffee", Price(199), createdAt = Instant.parse("2026-03-31T18:00:00.000Z")), lineItemId = "retained-line")
             insert(stored)
             settings.setCurrentOrderId(stored.documentId.id)
-            orders.runEvictionIfDue()
+            orders.runEvictionIfDue(selectedCartId = settings.selectedCart())
             assertEquals(stored, read(stored.documentId))
             catalog.create(SaleItemCreation(SaleItemMetadata(DocumentID("coffee", "A"), "Coffee", Price(199)), 2))
             val owner = object : ViewModelStoreOwner {
@@ -247,9 +247,14 @@ class VisibleDemoTest {
                     tickets = launch(Dispatchers.Main) { kitchen.uiState.collect { kitchenStates.send(it) } }
                     try {
                         kitchenStates.await { it.tickets.size == 1 }
-                        orders.runEvictionIfDue()
+                        orders.runEvictionIfDue(selectedCartId = settings.selectedCart())
                         kitchenStates.await { it.tickets.isEmpty() }
                         assertTrue(subscription.isClosed)
+                        val restored = ditto.store.execute(
+                            "SELECT * FROM sale_items_v2 WHERE _id.locationId = :locationId",
+                            mapOf("locationId" to "A")
+                        ) { it.decode<SaleItem>().single() }
+                        assertEquals(3L, restored.quantity)
                     } finally {
                         tickets.cancelAndJoin()
                     }

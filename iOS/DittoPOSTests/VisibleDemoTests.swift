@@ -100,7 +100,7 @@ import XCTest
             pos.setVisible(false)
             XCTAssertTrue(ditto.store.observers.isEmpty)
 
-            try await orders.runEvictionIfDue()
+            try await orders.runEvictionIfDue(selectedCartId: id)
             let retained = try await readOrder(id, from: ditto)
             XCTAssertEqual(retained, stored)
             now = try DittoWireDate.date(from: "2026-04-03T09:00:00.000Z")
@@ -112,12 +112,16 @@ import XCTest
             let subscription = try XCTUnwrap(ditto.sync.subscriptions.first { $0.queryString.contains("pos_orders_v2") })
             XCTAssertEqual(subscription.queryArguments?["TTL"] as? String, "2026-04-01T00:00:00.000Z")
 
-            try await orders.runEvictionIfDue()
+            try await orders.runEvictionIfDue(selectedCartId: id)
             XCTAssertTrue(subscription.isCancelled)
             let replacement = try XCTUnwrap(ditto.sync.subscriptions.first { $0.queryString.contains("pos_orders_v2") })
             XCTAssertEqual(replacement.queryArguments?["TTL"] as? String, "2026-04-03T00:00:00.000Z")
             let remaining = try await ditto.store.execute(query: "SELECT * FROM pos_orders_v2 WHERE _id.locationId = :locationId", arguments: ["locationId": "A"])
             XCTAssertTrue(remaining.items.isEmpty)
+            let restored = try await ditto.store.execute(
+                query: "SELECT * FROM sale_items_v2 WHERE _id.locationId = :locationId", arguments: ["locationId": "A"])
+            let stock: [SaleItem] = try restored.decode()
+            XCTAssertEqual(stock.first?.quantity, 2)
             await expect(pos.$currentOrder, matching: { $0 != nil && $0?.documentId != id && $0?.cart.isEmpty == true }) { pos.setVisible(true) }
             let fresh = try await readOrder(XCTUnwrap(pos.currentOrder).documentId, from: ditto)
             XCTAssertTrue(fresh.cart.isEmpty)
