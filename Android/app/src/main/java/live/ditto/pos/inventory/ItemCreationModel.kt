@@ -35,13 +35,14 @@ data class NewItemDraft(
 }
 
 object ItemPriceInput {
+    private val currentDecimalSeparator: Char get() = DecimalFormatSymbols.getInstance().decimalSeparator
     private val decimalInput = Regex("[0-9]*(\\.[0-9]{0,2})?")
     private val maximumCents = Int.MAX_VALUE.toBigDecimal()
 
-    fun acceptsInput(text: String, decimalSeparator: Char = DecimalFormatSymbols.getInstance().decimalSeparator): Boolean =
+    fun acceptsInput(text: String, decimalSeparator: Char = currentDecimalSeparator): Boolean =
         decimalInput.matches(text.replace(decimalSeparator, '.'))
 
-    fun cents(text: String, decimalSeparator: Char = DecimalFormatSymbols.getInstance().decimalSeparator): Int? {
+    fun cents(text: String, decimalSeparator: Char = currentDecimalSeparator): Int? {
         val dollars = text.replace(decimalSeparator, '.').toBigDecimalOrNull() ?: return null
         val cents = dollars * 100.toBigDecimal()
         return cents.takeIf { it.signum() >= 0 && it <= maximumCents }?.toInt()
