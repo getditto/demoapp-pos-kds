@@ -13,8 +13,8 @@ The UI has five tabs:
   finished (`processed`) for the currently selected location.
 - **Orders** — a live, paginated list of nonempty orders stored on this device
   for the currently selected location.
-- **Inventory**: live menu quantities with manual one-unit adjustments and
-  direct quantity editing for the currently selected location.
+- **Inventory** — create, edit and delete menu items, adjust stock by one unit,
+  or enter an absolute quantity for the currently selected location.
 - **Settings** — location selection, System/Light/Dark appearance and Ditto Tools.
 
 The app runs on iOS and Android and the two platforms sync with each other
@@ -106,6 +106,19 @@ share an adjustable square crop. Nothing is written before **Create item**.
 | iOS | Android |
 | --- | --- |
 | <img src="docs/screenshots/items/ios-new.png" width="240" alt="iOS new item form" /> | <img src="docs/screenshots/items/android-new.png" width="240" alt="Android new item form" /> |
+
+### Editing items
+
+Swipe a row on iPhone, use its overflow menu on Android phones or choose **Edit**
+on tablets. Change the name, USD price, quantity or optional photo, then Save.
+The draft stays local and unchanged by incoming stock updates while open.
+Metadata/photo-only edits preserve live stock; an explicitly edited quantity
+sets its absolute value. **Delete item** asks for confirmation and preserves
+recorded order details.
+
+| iOS | Android |
+| --- | --- |
+| <img src="docs/screenshots/items/ios-edit.png" width="240" alt="iOS edit item form" /> | <img src="docs/screenshots/items/android-edit.png" width="240" alt="Android edit item form" /> |
 
 ## Data model
 

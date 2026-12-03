@@ -1,10 +1,13 @@
 import AppUI
+import DittoSwift
 import PhotosUI
 import SwiftUI
 import UniformTypeIdentifiers
 
 struct ItemPhotoInput: View {
-    @Binding var photo: PreparedPhoto?
+    @Binding var draft: ItemPhotoDraft
+    var store: DittoStore? = nil
+    var owner: DocumentID? = nil
     @State private var sourceMenu = false
     @State private var library = false
     @State private var files = false
@@ -15,7 +18,7 @@ struct ItemPhotoInput: View {
     @State private var error: String?
 
     private var preview: Image? {
-        guard let photo, let image = UIImage(data: photo.data) else { return nil }
+        guard let photo = draft.selected, let image = UIImage(data: photo.data) else { return nil }
         return Image(uiImage: image)
     }
 
@@ -23,21 +26,28 @@ struct ItemPhotoInput: View {
         VStack(alignment: .leading, spacing: AppLayout.gap) {
             AppSurface(style: .outlined) {
                 HStack(spacing: AppLayout.mediumGap) {
-                    AppPhoto(image: preview).frame(width: AppLayout.emptyIconSize, height: AppLayout.emptyIconSize)
+                    Group {
+                        if let reference = draft.reference, let store, let owner {
+                            ProductPhotoView(reference: reference, owner: owner, store: store)
+                        } else {
+                            AppPhoto(image: preview)
+                        }
+                    }.frame(width: AppLayout.emptyIconSize, height: AppLayout.emptyIconSize)
                     VStack(alignment: .leading, spacing: AppLayout.smallGap) {
                         Text("Photo (optional)").font(AppTypography.caption).foregroundStyle(AppColors.secondaryText)
-                        if photo == nil { Text("No photo").font(AppTypography.footnote) }
+                        if !draft.hasPhoto { Text("No photo").font(AppTypography.footnote) }
                     }
                     Spacer(minLength: AppLayout.gap)
                     Button {
                         sourceMenu = true
                     } label: {
-                        AppIcon(photo == nil ? "plus" : "pencil-simple", size: AppLayout.secondaryIconSize)
+                        AppIcon(!draft.hasPhoto ? "plus" : "pencil-simple", size: AppLayout.secondaryIconSize)
                     }
-                    .buttonStyle(AppButtonStyle(.text)).accessibilityLabel(photo == nil ? "Add photo" : "Change photo")
-                    if photo != nil {
+                    .buttonStyle(AppButtonStyle(.text)).accessibilityLabel(
+                        !draft.hasPhoto ? "Add photo" : "Change photo")
+                    if draft.hasPhoto {
                         Button {
-                            photo = nil
+                            draft.remove()
                         } label: {
                             AppIcon("trash", size: AppLayout.secondaryIconSize)
                         }
@@ -100,7 +110,7 @@ struct ItemPhotoInput: View {
             PhotoCropView(
                 candidate: candidate,
                 onUse: {
-                    photo = $0
+                    draft.select($0)
                     self.candidate = nil
                 }, onCancel: { self.candidate = nil })
         }

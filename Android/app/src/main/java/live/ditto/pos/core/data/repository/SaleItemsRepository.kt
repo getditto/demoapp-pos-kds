@@ -14,8 +14,10 @@ import live.ditto.pos.core.data.DocumentID
 import live.ditto.pos.core.data.SaleItem
 import live.ditto.pos.core.data.SaleItemCommands
 import live.ditto.pos.core.data.SaleItemCreation
+import live.ditto.pos.core.data.SaleItemEdit
 import live.ditto.pos.core.data.SaleItemMetadata
 import live.ditto.pos.core.data.images.PhotoAttachments
+import live.ditto.pos.core.data.images.PhotoEdit
 import live.ditto.pos.core.data.images.PreparedPhoto
 import live.ditto.pos.core.data.observeAsFlow
 import javax.inject.Inject
@@ -79,6 +81,19 @@ class SaleItemsRepository internal constructor(
             }
         }
     }
+    suspend fun edit(edit: SaleItemEdit) {
+        when (val photo = edit.photo) {
+            PhotoEdit.Keep -> SaleItemCommands.edit(edit, PhotoAttachments.Change.Keep, ditto.store)
+            PhotoEdit.Remove -> SaleItemCommands.edit(edit, PhotoAttachments.Change.Remove, ditto.store)
+            is PhotoEdit.Replace -> PhotoAttachments.importPhoto(photo.photo.data, photo.photo.mimeType, ditto.store).use { image ->
+                SaleItemCommands.edit(edit, PhotoAttachments.Change.Replace(image), ditto.store)
+            }
+        }
+    }
+    suspend fun delete(id: DocumentID) {
+        SaleItemCommands.delete(id, ditto.store)
+    }
+
     suspend fun updateMetadata(metadata: SaleItemMetadata) = SaleItemCommands.updateMetadata(metadata, ditto.store)
     suspend fun increment(delta: Long, id: DocumentID) = SaleItemCommands.increment(delta, id, ditto.store)
     suspend fun restart(quantity: Long, id: DocumentID) = SaleItemCommands.restart(quantity, id, ditto.store)

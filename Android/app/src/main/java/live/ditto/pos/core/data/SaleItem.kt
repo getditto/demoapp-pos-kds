@@ -2,6 +2,7 @@ package live.ditto.pos.core.data
 
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import live.ditto.pos.core.data.images.PhotoEdit
 import live.ditto.pos.core.data.images.PhotoReference
 
 @Serializable
@@ -26,3 +27,5 @@ data class SaleItemMetadata(
 )
 
 data class SaleItemCreation(val metadata: SaleItemMetadata, val initialQuantity: Long)
+
+data class SaleItemEdit(val metadata: SaleItemMetadata, val quantity: Long? = null, val photo: PhotoEdit = PhotoEdit.Keep)

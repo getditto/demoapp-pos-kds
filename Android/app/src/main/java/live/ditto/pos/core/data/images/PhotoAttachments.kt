@@ -7,6 +7,12 @@ import live.ditto.pos.core.data.SaleItem
 import java.io.ByteArrayInputStream
 
 object PhotoAttachments {
+    sealed interface Change {
+        data object Keep : Change
+        data object Remove : Change
+        data class Replace(val attachment: DittoAttachment) : Change
+    }
+
     suspend fun importPhoto(data: ByteArray, mimeType: String, store: DittoStore): DittoAttachment =
         ByteArrayInputStream(data).use { store.newAttachment(it, mapOf("mime_type" to mimeType)) }
 

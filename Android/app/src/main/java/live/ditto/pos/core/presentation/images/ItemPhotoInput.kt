@@ -29,12 +29,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.content.FileProvider
+import com.ditto.kotlin.DittoStore
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import live.ditto.pos.core.data.DocumentID
 import live.ditto.pos.core.data.images.PhotoPreparation
-import live.ditto.pos.core.data.images.PreparedPhoto
 import live.ditto.ui.AppIcon
 import live.ditto.ui.AppLayout
 import live.ditto.ui.AppPhoto
@@ -44,13 +45,15 @@ import live.ditto.ui.R
 import java.io.File
 
 @Composable
-fun ItemPhotoInput(photo: PreparedPhoto?, onChange: (PreparedPhoto?) -> Unit) {
+fun ItemPhotoInput(draft: ItemPhotoDraft, store: DittoStore? = null, owner: DocumentID? = null, onChange: (ItemPhotoDraft) -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var menu by remember { mutableStateOf(false) }
     var candidate by remember { mutableStateOf<PhotoCandidate?>(null) }
     var error by remember { mutableStateOf<String?>(null) }
     var cameraPath by rememberSaveable { mutableStateOf<String?>(null) }
+    val photo = draft.selected
+    val reference = draft.reference
     val preview = remember(photo) { photo?.let { BitmapFactory.decodeByteArray(it.data, 0, it.data.size).asImageBitmap() } }
 
     fun load(uri: Uri, cameraFile: File? = null) {
@@ -90,13 +93,17 @@ fun ItemPhotoInput(photo: PreparedPhoto?, onChange: (PreparedPhoto?) -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(AppLayout.gap)) {
         AppSurface(style = AppSurfaceStyle.OUTLINED) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(AppLayout.mediumGap)) {
-                AppPhoto(preview, Modifier.size(AppLayout.emptyIconSize))
+                if (reference != null && store != null && owner != null) {
+                    ProductPhoto(reference, owner, store, Modifier.size(AppLayout.emptyIconSize))
+                } else {
+                    AppPhoto(preview, Modifier.size(AppLayout.emptyIconSize))
+                }
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(AppLayout.smallGap)) {
                     Text("Photo (optional)", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    if (photo == null) Text("No photo", style = MaterialTheme.typography.bodyMedium)
+                    if (!draft.hasPhoto) Text("No photo", style = MaterialTheme.typography.bodyMedium)
                 }
                 Box {
-                    IconButton(onClick = { menu = true }) { AppIcon(if (photo == null) R.drawable.phosphor_plus else R.drawable.phosphor_pencil_simple, description = if (photo == null) "Add photo" else "Change photo") }
+                    IconButton(onClick = { menu = true }) { AppIcon(if (!draft.hasPhoto) R.drawable.phosphor_plus else R.drawable.phosphor_pencil_simple, description = if (!draft.hasPhoto) "Add photo" else "Change photo") }
                     DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
                         DropdownMenuItem(text = { Text("Take photo") }, leadingIcon = { AppIcon(R.drawable.phosphor_camera) }, onClick = {
                             menu = false
@@ -121,14 +128,14 @@ fun ItemPhotoInput(photo: PreparedPhoto?, onChange: (PreparedPhoto?) -> Unit) {
                         })
                     }
                 }
-                if (photo != null) IconButton(onClick = { onChange(null) }) { AppIcon(R.drawable.phosphor_trash, description = "Remove photo") }
+                if (draft.hasPhoto) IconButton(onClick = { onChange(draft.remove()) }) { AppIcon(R.drawable.phosphor_trash, description = "Remove photo") }
             }
         }
         if (error != null) Text(requireNotNull(error), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
     }
     candidate?.let { selected ->
         PhotoCropScreen(selected, onUse = {
-            onChange(it)
+            onChange(draft.select(it))
             candidate = null
         }, onCancel = { candidate = null })
     }

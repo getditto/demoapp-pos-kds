@@ -63,6 +63,19 @@ import DittoSwift
         }
         try await SaleItemCommands.create(payload, store: store, image: attachment)
     }
+    func edit(_ edit: SaleItemEdit) async throws {
+        let change: PhotoAttachments.Change
+        switch edit.photo {
+        case .keep: change = .keep
+        case .remove: change = .remove
+        case .replace(let photo):
+            change = .replace(
+                try await PhotoAttachments.importPhoto(photo.data, mimeType: photo.mimeType, store: store))
+        }
+        try await SaleItemCommands.edit(edit, image: change, store: store)
+    }
+    func delete(_ id: DocumentID) async throws { try await SaleItemCommands.delete(id, store: store) }
+
     func updateMetadata(_ metadata: SaleItemMetadata) async throws { try await SaleItemCommands.updateMetadata(metadata, store: store) }
     func increment(_ delta: Int64, id: DocumentID) async throws { try await SaleItemCommands.increment(delta, id: id, store: store) }
     func restart(_ quantity: Int64, id: DocumentID) async throws { try await SaleItemCommands.restart(quantity, id: id, store: store) }
