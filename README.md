@@ -111,8 +111,6 @@ the cart and returns its items before switching. Dismissing the prompt keeps it.
 Tab changes and relaunch do not cancel a locally present cart; existing order
 eviction still applies.
 
-[Manual demo checks](docs/demo-validation.md) cover the complete flow on multiple devices.
-
 | iOS | Android |
 | --- | --- |
 | <img src="docs/screenshots/pos/ios-phone.png" width="240" alt="iOS menu with pinned cart access" /> | <img src="docs/screenshots/pos/android-phone.png" width="240" alt="Android menu with pinned cart access" /> |
