@@ -2,8 +2,9 @@
 
 ## Overview   
 
-This app is designed to work on iPhone and iPad devices in both Portrait and Landscape orientation modes. It may be optimal to use 
-iPhones as order entry devices in the POS tab in Landscape orientation, and iPad for KDS view, also in Landscape mode.
+The app adapts to iPhone and iPad in portrait and landscape. Phones use separate
+menu and cart pages; tablets show them side by side. Appearance follows the system
+by default, with a System/Light/Dark override in Settings.
 
 For support, please contact Ditto Support (<support@ditto.com>). 
 

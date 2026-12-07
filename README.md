@@ -31,28 +31,6 @@ App Store builds:
 [iOS](https://apps.apple.com/us/app/ditto-pos/id6449074700) ·
 [Google Play](https://play.google.com/store/apps/details?id=live.ditto.pos)
 
-## Point of sale
-
-Phones show the menu at full width and keep **View cart** visible while scrolling.
-Open the cart to see recorded quantities and totals, then use Back to return to
-the menu. Tablets keep the menu and cart side by side, with independent scrolling.
-
-Adding or increasing a cart item reserves stock immediately. Decreasing,
-removing or clearing returns those units. Payment does not deduct stock again.
-Unavailable items cannot be added; negative stock received while a cart is open
-blocks payment and explains what needs correcting. Already-held units can still
-be paid for when available stock reaches zero.
-
-Switching locations with an active cart asks for confirmation and returns its
-stock before switching. Tab changes and relaunch keep a locally present cart;
-the existing order-retention policy still applies.
-
-| iOS | Android |
-| --- | --- |
-| <img src="docs/screenshots/pos/ios-phone.png" width="240" alt="iOS menu with pinned cart access" /> | <img src="docs/screenshots/pos/android-phone.png" width="240" alt="Android menu with pinned cart access" /> |
-| <img src="docs/screenshots/pos/ios-cart.png" width="240" alt="iOS phone cart" /> | <img src="docs/screenshots/pos/android-cart.png" width="240" alt="Android phone cart" /> |
-| <img src="docs/screenshots/pos/ios-tablet.png" width="480" alt="iPad menu and cart" /> | <img src="docs/screenshots/pos/android-tablet.png" width="480" alt="Android tablet menu and cart" /> |
-
 ## Settings
 
 Settings contains the location picker, a device-local System/Light/Dark appearance
@@ -91,41 +69,60 @@ absolute value with the system numeric keyboard. **Done** commits the value;
 dismissing the keyboard cancels. Zero is valid. Negative counts received from
 other devices remain visible in red, with minus disabled.
 
-POS and Inventory share the same quantities and optional photo attachments.
-Each list updates from its local observer while visible.
+| iOS | Android |
+| --- | --- |
+| <img src="docs/screenshots/inventory/ios-phone-light.png" width="240" alt="iOS Inventory with live quantity controls" /> | <img src="docs/screenshots/inventory/android-phone-light.png" width="240" alt="Android Inventory with live quantity controls and overflow Edit" /> |
 
-<img src="docs/screenshots/inventory/ios-phone-light.png" width="260" alt="iOS Inventory with editable quantities and one-unit controls" />
-<img src="docs/screenshots/inventory/android-phone-light.png" width="260" alt="Android Inventory with editable quantities and one-unit controls" />
-
-### Creating items
-
-Use **New item** to create an item at the current location. Enter its name, USD
-price and initial quantity. The photo is optional; camera, library and file input
-share an adjustable square crop. Nothing is written before **Create item**.
+**New item** creates an item at the current location. Enter a name, a USD price
+($0 is valid) and an initial whole-number quantity of zero or more. A photo is
+optional: take one, choose from the library or browse files, then adjust the
+square crop. The draft stays on this device until **Create item**.
 
 | iOS | Android |
 | --- | --- |
 | <img src="docs/screenshots/items/ios-new.png" width="240" alt="iOS new item form" /> | <img src="docs/screenshots/items/android-new.png" width="240" alt="Android new item form" /> |
 
-### Editing items
-
-Swipe a row on iPhone, use its overflow menu on Android phones or choose **Edit**
-on tablets. Change the name, USD price, quantity or optional photo, then Save.
-The draft stays local and unchanged by incoming stock updates while open.
-Metadata/photo-only edits preserve live stock; an explicitly edited quantity
-sets its absolute value. **Delete item** asks for confirmation and preserves
-recorded order details.
+To edit an item, swipe its row on iPhone, open its overflow menu on Android phones,
+or use **Edit** on tablets. Save applies the edited fields; changing only a name,
+price or photo leaves live stock alone. **Delete item** asks for confirmation.
+Recorded order details remain available after catalog changes or deletion.
 
 | iOS | Android |
 | --- | --- |
 | <img src="docs/screenshots/items/ios-edit.png" width="240" alt="iOS edit item form" /> | <img src="docs/screenshots/items/android-edit.png" width="240" alt="Android edit item form" /> |
 
+The same catalog drives POS and Inventory. Both lists update from local Ditto
+observers while visible.
+
+## Point of sale
+
+On phones, browse the scrolling menu and use the pinned **View cart** action.
+Tablets keep the cart beside the menu. Adding an item reserves stock immediately;
+increasing its cart quantity reserves more. Decreasing, removing or clearing
+returns the matching stock. Payment does not deduct it again.
+
+Unavailable items cannot be added. A shortage received while a cart is open
+blocks payment and explains why. Disconnected devices can reserve the same last
+unit, so negative stock remains visible until corrected. This demo does not
+provide a distributed nonnegative-stock guarantee.
+
+Switching locations with an active cart asks for confirmation. Confirming cancels
+the cart and returns its items before switching. Dismissing the prompt keeps it.
+Tab changes and relaunch do not cancel a locally present cart; existing order
+eviction still applies.
+
+| iOS | Android |
+| --- | --- |
+| <img src="docs/screenshots/pos/ios-phone.png" width="240" alt="iOS menu with pinned cart access" /> | <img src="docs/screenshots/pos/android-phone.png" width="240" alt="Android menu with pinned cart access" /> |
+| <img src="docs/screenshots/pos/ios-cart.png" width="240" alt="iOS phone cart" /> | <img src="docs/screenshots/pos/android-cart.png" width="240" alt="Android phone cart" /> |
+| <img src="docs/screenshots/pos/ios-tablet.png" width="480" alt="iPad menu and cart" /> | <img src="docs/screenshots/pos/android-tablet.png" width="480" alt="Android tablet menu and cart" /> |
+
 ## Data model
 
 The demo follows current Ditto guidance for denormalized documents and
-read-time conflict resolution. The whole order — cart, payments, status
-history — lives in a single `pos_orders_v2` document, which avoids cross-document
-joins and lets Ditto's map-merge semantics resolve concurrent edits cleanly.
+read-time conflict resolution. The whole order, including cart, payments and status
+history, lives in a single `pos_orders_v2` document. Map fields preserve independent
+entries from peers; the app derives workflow state from the status log.
 
 Collections:
 
@@ -140,7 +137,7 @@ Collections:
     state cannot regress the order — the older entry stays in the log for
     auditability but the read-time derivation ignores it. See the
     [conflict-resolution-patterns guide](https://docs.ditto.live/best-practices/conflict-resolution-patterns).
-  - `createdAt: ISO 8601 string` — used for the per-location TTL subscription
+  - `createdAt: ISO 8601 string` — used for the per-location time-window subscription
     and launch-time eviction.
 
 - **`sale_items_v2`** — synced menu items, one document per item per location.
@@ -155,9 +152,8 @@ Collections:
 - **`locations`** — one document per location.
 
 Documents in `pos_orders_v2` and `sale_items_v2` use a composite `_id` of
-`{ id, locationId }`. Putting `locationId` inside `_id` lets Ditto use it as
-the document's natural key for sync grouping/routing, and lets DQL filter by
-`_id.locationId` without a secondary index. See the
+`{ id, locationId }`. This keeps item/order identities separate across locations
+and gives location-bound queries an immutable `_id.locationId` field. See the
 `DocumentID` type in either platform's source.
 
 ### Version 2.0 data boundary
@@ -204,8 +200,9 @@ orders. Any device can advance a ticket using its stage action.
 The order document has no `paid` field — an order is paid when its `payments`
 map has at least one entry. To find paid orders in the portal data browser:
 
-```
-_id.locationId == '00001' && length(keys(payments)) > 0
+```sql
+SELECT * FROM pos_orders_v2
+WHERE _id.locationId = '00001' AND object_length(payments) > 0
 ```
 
 ### Time-based eviction

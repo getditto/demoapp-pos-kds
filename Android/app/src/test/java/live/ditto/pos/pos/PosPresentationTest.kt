@@ -43,7 +43,6 @@ class PosPresentationTest {
         val line = CartLineItem("coffee", "Coffee", Price(195), qty = 3)
         val model = OrderItemUiModel.from(line)
         assertEquals("$1.95 each", model.unitPriceLabel)
-        assertEquals("Quantity: 3", model.quantityLabel)
         assertEquals("$5.85", model.total)
     }
 }

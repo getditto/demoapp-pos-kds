@@ -28,7 +28,6 @@ final class POSPresentationTests: XCTestCase {
         let line = CartLineItem(saleItemId: "coffee", name: "Coffee", price: Price(cents: 195), qty: 3)
         let model = POSOrderLineViewModel(id: "line", line: line, orderID: DocumentID(id: "order", locationId: "A"))
         XCTAssertEqual(model.unitPrice, "$1.95 each")
-        XCTAssertEqual(model.quantity, "Quantity: 3")
         XCTAssertEqual(model.total, "$5.85")
     }
 }

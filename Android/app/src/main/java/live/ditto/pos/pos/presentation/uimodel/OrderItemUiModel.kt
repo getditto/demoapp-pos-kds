@@ -13,7 +13,6 @@ data class OrderItemUiModel(
     val shortage: String? = null,
     val canIncrease: Boolean = false
 ) {
-    val quantityLabel: String get() = "Quantity: ${line?.qty ?: 1}"
     val unitPriceLabel: String get() = "$price each"
     val total: String get() = line?.let { Price(it.price.amount * it.qty).formatted() } ?: price
 
