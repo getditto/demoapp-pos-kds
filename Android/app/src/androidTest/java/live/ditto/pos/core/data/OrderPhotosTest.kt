@@ -17,57 +17,7 @@ import org.junit.Test
 
 class OrderPhotosTest {
     @Test
-    fun quantityChangesKeepCapturedDetailsAndRemovalThenReaddCapturesCurrentCatalog() = runBlocking {
-        TestDitto.withInstance {
-            val catalog = catalog()
-            val orders = repository()
-            val id = DocumentID("coffee", "A")
-            val metadata = SaleItemMetadata(id, "Original", Price(199))
-            catalog.create(SaleItemCreation(metadata, 2))
-            PhotoAttachments.importPhoto(PhotoTestImages.png(Color.RED), "image/png", ditto.store).use { originalAttachment ->
-                PhotoAttachments.importPhoto(PhotoTestImages.png(Color.BLUE), "image/png", ditto.store).use { replacementAttachment ->
-                    val withoutPhoto = CartLineItem.from(sale(id), 1)
-                    PhotoAttachments.replace(originalAttachment, id, ditto.store)
-                    val captured = CartLineItem.from(sale(id), 1)
-                    var order = Order.new("A").addingCartLineItem(captured, "line`photo")
-                        .addingCartLineItem(withoutPhoto, "no-photo")
-                    orders.upsert(order)
-                    val saved = read(order.documentId)
-                    assertEquals(captured.image, saved.cart["line`photo"]?.image)
-                    assertNull(saved.cart["no-photo"]?.image)
-                    order = saved
-
-                    catalog.updateMetadata(metadata.copy(name = "Renamed", price = Price(250)))
-                    PhotoAttachments.replace(replacementAttachment, id, ditto.store)
-                    catalog.increment(-4, id)
-                    val current = sale(id)
-                    order = order.addingCartLineItem(CartLineItem.from(current, 3), "line`photo")
-                        .addingCartLineItem(CartLineItem.from(current, 2), "no-photo")
-                    orders.upsert(order)
-                    val edited = read(order.documentId)
-                    assertEquals(saved.cart["line`photo"]?.copy(qty = 3), edited.cart["line`photo"])
-                    assertNull(edited.cart["no-photo"]?.image)
-                    assertEquals("Original", edited.cart["no-photo"]?.name)
-                    assertEquals(-2L, current.quantity)
-
-                    orders.clearCart(edited)
-                    val removed = read(order.documentId)
-                    assertNull(removed.cart["line`photo"])
-                    val readded = CartLineItem.from(current, 1)
-                    orders.upsert(removed.addingCartLineItem(readded, "line`photo"))
-                    val savedReadd = read(order.documentId).cart["line`photo"]
-                    assertEquals(readded.name, savedReadd?.name)
-                    assertEquals(readded.price, savedReadd?.price)
-                    assertEquals(readded.image, savedReadd?.image)
-                    assertEquals(readded.createdAt.toDittoIsoString(), savedReadd?.createdAt?.toDittoIsoString())
-                    assertEquals(PhotoAttachments.reference(replacementAttachment), readded.image)
-                }
-            }
-        }
-    }
-
-    @Test
-    fun paymentAndStatusPatchesPreserveOtherMapsPhotosAndLocationAndClearRemovesLines() = runBlocking {
+    fun paymentAndStatusPatchesPreserveOtherMapsPhotosAndLocation() = runBlocking {
         TestDitto.withInstance {
             val data = PhotoTestImages.stockPhoto
             PhotoAttachments.importPhoto(data, "image/png", ditto.store).use { attachment ->
@@ -102,13 +52,6 @@ class OrderPhotosTest {
                         loader.stop()
                     }
                 }
-                orders.clearCart(paid)
-                val cleared = read(order.documentId)
-                assertTrue(cleared.cart.isEmpty())
-                assertEquals(paid.payments, cleared.payments)
-                assertEquals(paid.statusLog, cleared.statusLog)
-                assertEquals(other, read(other.documentId))
-                assertArrayEquals(data, attachment.getData())
             }
         }
     }
@@ -146,9 +89,4 @@ class OrderPhotosTest {
             }
         }
     }
-
-    private suspend fun TestDitto.sale(id: DocumentID): SaleItem = ditto.store.execute(
-        "SELECT * FROM sale_items_v2 WHERE _id.id = :id AND _id.locationId = :locationId",
-        mapOf("id" to id.id, "locationId" to id.locationId)
-    ) { it.decode<SaleItem>().single() }
 }

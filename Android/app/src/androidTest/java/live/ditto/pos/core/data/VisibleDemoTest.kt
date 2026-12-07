@@ -26,6 +26,7 @@ import live.ditto.pos.core.presentation.viewmodel.AppState
 import live.ditto.pos.core.presentation.viewmodel.MainViewModel
 import live.ditto.pos.kds.KDSViewModel
 import live.ditto.pos.kds.KdsUiState
+import live.ditto.pos.pos.CartSession
 import live.ditto.pos.pos.POSViewModel
 import live.ditto.pos.pos.PosUiState
 import org.junit.Assert.assertEquals
@@ -51,7 +52,7 @@ class VisibleDemoTest {
                 }
                 val provider = ViewModelProvider.create(
                     owner,
-                    viewModelFactory { initializer { POSViewModel(settings, orders, catalog, Dispatchers.IO) } }
+                    viewModelFactory { initializer { POSViewModel(settings, orders, catalog, CartSession(settings, orders)) } }
                 )
                 val pos = provider[POSViewModel::class]
                 val states = Channel<PosUiState>(Channel.UNLIMITED)
@@ -192,10 +193,10 @@ class VisibleDemoTest {
             val orders = repository(locationIds = settings.locationIdFlow(), clock = { now })
             val catalog = catalog(settings.locationIdFlow())
             val stored = Order.new("A", createdAt = Instant.parse("2026-03-31T18:00:00.000Z"))
-                .addingCartLineItem(TestDitto.fixture().cart.values.first(), lineItemId = "retained-line")
+                .addingCartLineItem(CartLineItem("coffee", "Coffee", Price(199), createdAt = Instant.parse("2026-03-31T18:00:00.000Z")), lineItemId = "retained-line")
             insert(stored)
             settings.setCurrentOrderId(stored.documentId.id)
-            orders.runEvictionIfDue()
+            orders.runEvictionIfDue(selectedCartId = settings.selectedCart())
             assertEquals(stored, read(stored.documentId))
             catalog.create(SaleItemCreation(SaleItemMetadata(DocumentID("coffee", "A"), "Coffee", Price(199)), 2))
             val owner = object : ViewModelStoreOwner {
@@ -204,7 +205,7 @@ class VisibleDemoTest {
             val provider = ViewModelProvider.create(
                 owner,
                 viewModelFactory {
-                    initializer { POSViewModel(settings, orders, catalog, Dispatchers.IO) }
+                    initializer { POSViewModel(settings, orders, catalog, CartSession(settings, orders)) }
                     initializer { KDSViewModel(settings, orders, Dispatchers.IO) }
                 }
             )
@@ -219,7 +220,7 @@ class VisibleDemoTest {
                         val initial = posStates.await { it.currentOrderId.isNotEmpty() && it.saleItems.size == 1 }
                         assertEquals(stored.documentId.id, initial.currentOrderId)
                         pos.addItemToCart(initial.saleItems.single())
-                        posStates.await { it.orderItems.size == 2 }
+                        posStates.await { it.units == 2L }
                     } finally {
                         collection.cancelAndJoin()
                     }
@@ -229,13 +230,13 @@ class VisibleDemoTest {
                     try {
                         val ready = kitchenStates.await { it.tickets.size == 1 }
                         assertEquals(stored.documentId.id, ready.tickets.single().orderId)
-                        assertEquals(1L, ready.tickets.single().items["Coffee"])
+                        assertEquals(2L, ready.tickets.single().items["Coffee"])
                     } finally {
                         tickets.cancelAndJoin()
                     }
                     collection = launch(Dispatchers.Main) { pos.uiState.collect { posStates.send(it) } }
                     try {
-                        posStates.await { it.currentOrderId == stored.documentId.id && it.orderItems.size == 2 }
+                        posStates.await { it.currentOrderId == stored.documentId.id && it.units == 2L }
                     } finally {
                         collection.cancelAndJoin()
                     }
@@ -246,9 +247,14 @@ class VisibleDemoTest {
                     tickets = launch(Dispatchers.Main) { kitchen.uiState.collect { kitchenStates.send(it) } }
                     try {
                         kitchenStates.await { it.tickets.size == 1 }
-                        orders.runEvictionIfDue()
+                        orders.runEvictionIfDue(selectedCartId = settings.selectedCart())
                         kitchenStates.await { it.tickets.isEmpty() }
                         assertTrue(subscription.isClosed)
+                        val restored = ditto.store.execute(
+                            "SELECT * FROM sale_items_v2 WHERE _id.locationId = :locationId",
+                            mapOf("locationId" to "A")
+                        ) { it.decode<SaleItem>().single() }
+                        assertEquals(3L, restored.quantity)
                     } finally {
                         tickets.cancelAndJoin()
                     }
@@ -276,7 +282,7 @@ class VisibleDemoTest {
             val orders = repository(Instant.fromEpochMilliseconds(0), settings.locationIdFlow())
             val catalog = catalog(settings.locationIdFlow())
             val metadata = SaleItemMetadata(DocumentID("coffee", "A"), "Original", Price(199))
-            catalog.create(SaleItemCreation(metadata, 0))
+            catalog.create(SaleItemCreation(metadata, 2))
             catalog.create(SaleItemCreation(metadata.copy(documentId = metadata.documentId.copy(locationId = "B"), name = "Other location", price = Price(250)), 7))
             val owner = object : ViewModelStoreOwner {
                 override val viewModelStore = ViewModelStore()
@@ -284,7 +290,7 @@ class VisibleDemoTest {
             val provider = ViewModelProvider.create(
                 owner,
                 viewModelFactory {
-                    initializer { POSViewModel(settings, orders, catalog, Dispatchers.IO) }
+                    initializer { POSViewModel(settings, orders, catalog, CartSession(settings, orders)) }
                     initializer { KDSViewModel(settings, orders, Dispatchers.IO) }
                 }
             )
@@ -302,7 +308,6 @@ class VisibleDemoTest {
                         assertFalse(initial.isLoading)
                         val firstID = initial.currentOrderId
                         awaitObserverCount(baseline + 2)
-                        // Adding quantity metadata must preserve existing checkout behavior.
                         pos.addItemToCart(initial.saleItems.single())
                         val cart = posStates.await { it.orderItems.isNotEmpty() }
                         assertEquals(firstID, cart.currentOrderId)

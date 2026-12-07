@@ -31,7 +31,7 @@ import XCTest
             let catalog = SaleItemsRepository(ditto: ditto, locationPublisher: ids)
             try await catalog.create(SaleItemCreation(metadata: SaleItemMetadata(
                 documentId: DocumentID(id: "coffee", locationId: id), name: "Coffee", price: Price(cents: 199)), initialQuantity: 2))
-            let pos = POSViewModel(ordersRepository: orders, saleItemsRepository: catalog, locationPublisher: ids, locationId: { locations.currentLocationId })
+            let pos = POSViewModel(ordersRepository: orders, saleItemsRepository: catalog, session: CartSession(savedId: nil, saveSelection: { _ in }, createOrder: orders.add), locationPublisher: ids, locationId: { locations.currentLocationId })
             await expect(pos.$saleItems, matching: { $0.count == 1 }) { pos.setVisible(true) }
             await expect(pos.$currentOrder, matching: { $0 != nil }) { }
             await expect(pos.$currentOrder, matching: { $0?.cart.count == 1 }) { pos.addOrderItem(pos.saleItems[0]) }
@@ -86,7 +86,7 @@ import XCTest
             let catalog = SaleItemsRepository(ditto: ditto, locationPublisher: ids)
             try await catalog.create(SaleItemCreation(metadata: SaleItemMetadata(
                 documentId: DocumentID(id: "coffee", locationId: "A"), name: "Coffee", price: Price(cents: 199)), initialQuantity: 2))
-            let pos = POSViewModel(ordersRepository: orders, saleItemsRepository: catalog, locationPublisher: ids, locationId: { location.value?.id })
+            let pos = POSViewModel(ordersRepository: orders, saleItemsRepository: catalog, session: CartSession(savedId: nil, saveSelection: { _ in }, createOrder: orders.add), locationPublisher: ids, locationId: { location.value?.id })
             let kitchen = KDSViewModel(ordersRepository: orders)
             await expect(pos.$saleItems, matching: { $0.count == 1 }) { pos.setVisible(true) }
             await expect(pos.$currentOrder, matching: { $0 != nil }) { }
@@ -100,7 +100,7 @@ import XCTest
             pos.setVisible(false)
             XCTAssertTrue(ditto.store.observers.isEmpty)
 
-            try await orders.runEvictionIfDue()
+            try await orders.runEvictionIfDue(selectedCartId: id)
             let retained = try await readOrder(id, from: ditto)
             XCTAssertEqual(retained, stored)
             now = try DittoWireDate.date(from: "2026-04-03T09:00:00.000Z")
@@ -112,12 +112,16 @@ import XCTest
             let subscription = try XCTUnwrap(ditto.sync.subscriptions.first { $0.queryString.contains("pos_orders_v2") })
             XCTAssertEqual(subscription.queryArguments?["TTL"] as? String, "2026-04-01T00:00:00.000Z")
 
-            try await orders.runEvictionIfDue()
+            try await orders.runEvictionIfDue(selectedCartId: id)
             XCTAssertTrue(subscription.isCancelled)
             let replacement = try XCTUnwrap(ditto.sync.subscriptions.first { $0.queryString.contains("pos_orders_v2") })
             XCTAssertEqual(replacement.queryArguments?["TTL"] as? String, "2026-04-03T00:00:00.000Z")
             let remaining = try await ditto.store.execute(query: "SELECT * FROM pos_orders_v2 WHERE _id.locationId = :locationId", arguments: ["locationId": "A"])
             XCTAssertTrue(remaining.items.isEmpty)
+            let restored = try await ditto.store.execute(
+                query: "SELECT * FROM sale_items_v2 WHERE _id.locationId = :locationId", arguments: ["locationId": "A"])
+            let stock: [SaleItem] = try restored.decode()
+            XCTAssertEqual(stock.first?.quantity, 2)
             await expect(pos.$currentOrder, matching: { $0 != nil && $0?.documentId != id && $0?.cart.isEmpty == true }) { pos.setVisible(true) }
             let fresh = try await readOrder(XCTUnwrap(pos.currentOrder).documentId, from: ditto)
             XCTAssertTrue(fresh.cart.isEmpty)
@@ -133,7 +137,7 @@ import XCTest
                 let catalog = SaleItemsRepository(ditto: ditto, locationPublisher: ids)
                 let metadata = SaleItemMetadata(documentId: DocumentID(id: "coffee", locationId: "A"), name: "Coffee", price: Price(cents: 199))
                 try await catalog.create(SaleItemCreation(metadata: metadata, initialQuantity: 2))
-                let pos = POSViewModel(ordersRepository: orders, saleItemsRepository: catalog, locationPublisher: ids, locationId: { location.value?.id })
+                let pos = POSViewModel(ordersRepository: orders, saleItemsRepository: catalog, session: CartSession(savedId: nil, saveSelection: { _ in }, createOrder: orders.add), locationPublisher: ids, locationId: { location.value?.id })
                 await expect(pos.$saleItems, matching: { !$0.isEmpty }) { pos.setVisible(true) }
                 await expect(pos.$currentOrder, matching: { $0 != nil }) { }
                 let item = try XCTUnwrap(pos.saleItems.first)
@@ -192,10 +196,10 @@ import XCTest
             let orders = OrdersRepository(ditto: ditto, locationPublisher: ids, now: { Date(timeIntervalSince1970: 0) })
             let catalog = SaleItemsRepository(ditto: ditto, locationPublisher: ids)
             let metadata = SaleItemMetadata(documentId: DocumentID(id: "coffee", locationId: "A"), name: "Original", price: Price(cents: 199))
-            try await catalog.create(SaleItemCreation(metadata: metadata, initialQuantity: 0))
+            try await catalog.create(SaleItemCreation(metadata: metadata, initialQuantity: 2))
             try await catalog.create(SaleItemCreation(metadata: SaleItemMetadata(
                 documentId: DocumentID(id: "coffee", locationId: "B"), name: "Other location", price: Price(cents: 250)), initialQuantity: 7))
-            let pos = POSViewModel(ordersRepository: orders, saleItemsRepository: catalog, locationPublisher: ids, locationId: { location.value?.id })
+            let pos = POSViewModel(ordersRepository: orders, saleItemsRepository: catalog, session: CartSession(savedId: nil, saveSelection: { _ in }, createOrder: orders.add), locationPublisher: ids, locationId: { location.value?.id })
             let kitchen = KDSViewModel(ordersRepository: orders)
             XCTAssertEqual(ditto.store.observers.count, baseline)
 
@@ -205,7 +209,6 @@ import XCTest
             let firstID = try XCTUnwrap(pos.currentOrder?.documentId)
             XCTAssertEqual(ditto.store.observers.count, baseline + 2)
             let item = try XCTUnwrap(pos.saleItems.first)
-            // Adding quantity metadata must preserve existing checkout behavior.
             await expect(pos.$currentOrder, matching: { $0?.cart.count == 1 }) { pos.addOrderItem(item) }
             let originalCart = pos.currentOrder
             let liveMetadata = SaleItemMetadata(documentId: metadata.documentId, name: "Live update", price: Price(cents: 250))
@@ -237,14 +240,15 @@ import XCTest
             XCTAssertEqual(pos.currentOrder?.documentId, firstID)
             XCTAssertEqual(pos.currentOrder?.cart.values.first?.name, "Original")
             XCTAssertEqual(pos.currentOrder?.cart.values.first?.price.amount, 199)
-            XCTAssertEqual(pos.saleItems.first?.quantity, 0)
+            XCTAssertEqual(pos.saleItems.first?.quantity, 1)
             XCTAssertEqual(ditto.store.observers.count, baseline + 2)
 
             await expect(pos.$currentOrder, matching: { $0?.cart.isEmpty == true }) { pos.clearCurrentOrderCart() }
             let renamed = try XCTUnwrap(pos.saleItems.first)
             await expect(pos.$currentOrder, matching: { $0?.cart.count == 1 }) { pos.addOrderItem(renamed) }
-            await expect(pos.$currentOrder, matching: { $0?.isPaid == true }) { pos.payCurrentOrder() }
-            await expect(pos.$currentOrder, matching: { $0?.documentId != firstID && $0?.cart.isEmpty == true }) { }
+            await expect(pos.$currentOrder, matching: { $0?.documentId != firstID && $0?.cart.isEmpty == true }) { pos.payCurrentOrder() }
+            let paidOrder = try await readOrder(firstID, from: ditto)
+            XCTAssertTrue(paidOrder.isPaid)
             XCTAssertEqual(ditto.store.observers.count, baseline + 2)
 
             await expect(pos.$saleItems, matching: { $0.map(\.name) == ["Other location"] }) {

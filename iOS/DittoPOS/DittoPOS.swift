@@ -11,6 +11,7 @@ import SwiftUI
 
 @main
 struct DittoPOS: App {
+    @StateObject private var cartSession: CartSession
     @StateObject private var appearance = AppearanceSettings(defaults: Settings.defaults)
     @StateObject private var locationsRepository: LocationsRepository
     @StateObject private var ordersRepository: OrdersRepository
@@ -31,6 +32,7 @@ struct DittoPOS: App {
             locationPublisher: locationsRepository.$currentLocationId.eraseToAnyPublisher()
         )
         _locationsRepository = StateObject(wrappedValue: locationsRepository)
+        _cartSession = StateObject(wrappedValue: CartSession(repository: ordersRepository, defaults: Settings.defaults))
         _ordersRepository = StateObject(wrappedValue: ordersRepository)
         _saleItemsRepository = StateObject(wrappedValue: saleItemsRepository)
     }
@@ -40,13 +42,14 @@ struct DittoPOS: App {
             AppTheme(appearance: appearance) {
                 MainView(locationsRepository: locationsRepository)
                     .environmentObject(appearance)
+                    .environmentObject(cartSession)
             }
                 .environmentObject(locationsRepository)
                 .environmentObject(ordersRepository)
                 .environmentObject(saleItemsRepository)
                 .task {
                     await DemoSeeder(store: DittoManager.shared.ditto.store).seedAll()
-                    try! await ordersRepository.runEvictionIfDue()
+                    try! await ordersRepository.runEvictionIfDue(selectedCartId: cartSession.selectedId)
                 }
         }
     }

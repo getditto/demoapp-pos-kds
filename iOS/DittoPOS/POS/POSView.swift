@@ -19,12 +19,13 @@ struct POSView: View {
         ordersRepository: OrdersRepository,
         saleItemsRepository: SaleItemsRepository,
         locationsRepository: LocationsRepository,
+        session: CartSession,
         isActive: Bool = true,
         showingCart: Binding<Bool> = .constant(false)
     ) {
         _viewModel = StateObject(wrappedValue: POSViewModel(
             ordersRepository: ordersRepository,
-            saleItemsRepository: saleItemsRepository,
+            saleItemsRepository: saleItemsRepository, session: session,
             locationPublisher: locationsRepository.$currentLocationId.eraseToAnyPublisher(),
             locationId: { locationsRepository.currentLocationId }
         ))

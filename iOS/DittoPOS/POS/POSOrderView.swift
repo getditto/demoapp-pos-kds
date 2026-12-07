@@ -20,8 +20,11 @@ struct POSOrderView: View {
                 ScrollView {
                     LazyVStack(spacing: AppLayout.mediumGap) {
                         ForEach(viewModel.orderItems, id: \.id) { entry in
-                            if let orderID = viewModel.currentOrder?.documentId {
-                                POSOrderItemView(viewModel: POSOrderLineViewModel(id: entry.id, line: entry.item, orderID: orderID), store: viewModel.photoStore)
+                            if let row = viewModel.linePresentation(id: entry.id, line: entry.item) {
+                                POSOrderItemView(viewModel: row, store: viewModel.photoStore,
+                                                 decrease: { viewModel.decreaseLine(entry.id) },
+                                                 increase: { viewModel.increaseLine(entry.id) },
+                                                 remove: { viewModel.decreaseLine(entry.id, remove: true) })
                             }
                         }
                     }
