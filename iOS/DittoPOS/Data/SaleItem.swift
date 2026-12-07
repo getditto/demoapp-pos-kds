@@ -50,3 +50,9 @@ struct SaleItemCreation: Sendable {
 extension SaleItem: CustomStringConvertible {
     var description: String { "\(name): \(price.description)" }
 }
+
+struct SaleItemEdit: Sendable {
+    let metadata: SaleItemMetadata
+    var quantity: Int64? = nil
+    var photo: PhotoEdit = .keep
+}

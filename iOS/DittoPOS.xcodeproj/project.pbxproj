@@ -186,6 +186,18 @@
 		7AB3F340B947E53BBBE8C0AA /* CartSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = DD9FFE8F56E807F0ADCBD8C4; };
 		6AAEC3879E9560CE3ECDE70E /* LocationSwitchModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 40B684F1FB66C2BBA9EE9699; };
 		C176B41AE6855143C0C81AB2 /* LocationSwitchModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 40B684F1FB66C2BBA9EE9699; };
+		567FA3358BC9F04F1990FD00 /* ItemFormDraft.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5024868AA687A44F18F81EE6; };
+		8BD8564ED465FC239629B9B5 /* ItemFormDraft.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5024868AA687A44F18F81EE6; };
+		C8E7D42D7A48E2B2C0567793 /* ItemFormFields.swift in Sources */ = {isa = PBXBuildFile; fileRef = 812F6F067D54B882793CD624; };
+		53150757C90A464B3AA163A4 /* ItemFormFields.swift in Sources */ = {isa = PBXBuildFile; fileRef = 812F6F067D54B882793CD624; };
+		BD27C50767529F56D9E28BA5 /* ItemEditModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8F054B47EC0D59FD107E66FC; };
+		F56FF1A186A28808E79DB39D /* ItemEditModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8F054B47EC0D59FD107E66FC; };
+		729EA4299306D9A8D513861D /* ItemEditView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 00D70DD4A8361A899B249364; };
+		1000536F076AFCEB3ED40DDA /* ItemEditView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 00D70DD4A8361A899B249364; };
+		B1DBAC6BE2146082EA7BE62B /* ItemPhotoDraft.swift in Sources */ = {isa = PBXBuildFile; fileRef = A30BDAEAB4A66482AB2588CE; };
+		8454C6EC020B1E9A792E5BC6 /* ItemPhotoDraft.swift in Sources */ = {isa = PBXBuildFile; fileRef = A30BDAEAB4A66482AB2588CE; };
+		91BA3C2A2EE4FC16EB8AF283 /* PhotoEdit.swift in Sources */ = {isa = PBXBuildFile; fileRef = 639B7D38DBA7BE3125C4F7CD; };
+		4A2D23DCD5759505C0DEDB75 /* PhotoEdit.swift in Sources */ = {isa = PBXBuildFile; fileRef = 639B7D38DBA7BE3125C4F7CD; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -295,6 +307,12 @@
 		3FB7D3CC847191296542845C /* CartReservations.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DittoPOS/Data/CartReservations.swift; sourceTree = SOURCE_ROOT; };
 		DD9FFE8F56E807F0ADCBD8C4 /* CartSession.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DittoPOS/POS/CartSession.swift; sourceTree = SOURCE_ROOT; };
 		40B684F1FB66C2BBA9EE9699 /* LocationSwitchModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DittoPOS/Locations/LocationSwitchModel.swift; sourceTree = SOURCE_ROOT; };
+		5024868AA687A44F18F81EE6 /* ItemFormDraft.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DittoPOS/Inventory/ItemFormDraft.swift; sourceTree = SOURCE_ROOT; };
+		812F6F067D54B882793CD624 /* ItemFormFields.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DittoPOS/Inventory/ItemFormFields.swift; sourceTree = SOURCE_ROOT; };
+		8F054B47EC0D59FD107E66FC /* ItemEditModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DittoPOS/Inventory/ItemEditModel.swift; sourceTree = SOURCE_ROOT; };
+		00D70DD4A8361A899B249364 /* ItemEditView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DittoPOS/Inventory/ItemEditView.swift; sourceTree = SOURCE_ROOT; };
+		A30BDAEAB4A66482AB2588CE /* ItemPhotoDraft.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DittoPOS/Photos/ItemPhotoDraft.swift; sourceTree = SOURCE_ROOT; };
+		639B7D38DBA7BE3125C4F7CD /* PhotoEdit.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DittoPOS/Data/Images/PhotoEdit.swift; sourceTree = SOURCE_ROOT; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
@@ -402,6 +420,12 @@
 				14CD51AF2A2FE2D50018DE87 /* DittoPOS */,
 				C1350000000000000000A001 /* InventoryModel.swift */,
 				601780438FD2D7E8B753F42E /* ItemCreationView.swift */,
+				5024868AA687A44F18F81EE6 /* ItemFormDraft.swift */,
+				812F6F067D54B882793CD624 /* ItemFormFields.swift */,
+				8F054B47EC0D59FD107E66FC /* ItemEditModel.swift */,
+				00D70DD4A8361A899B249364 /* ItemEditView.swift */,
+				A30BDAEAB4A66482AB2588CE /* ItemPhotoDraft.swift */,
+				639B7D38DBA7BE3125C4F7CD /* PhotoEdit.swift */,
 				FFD87D0E9B406304F9FC5F69 /* ItemCreationModel.swift */,
 				C1350000000000000000A002 /* InventoryView.swift */,
 				C1350000000000000000A003 /* InventoryItemRow.swift */,
@@ -831,6 +855,12 @@
 				9A52224B000A74B6BF18DA7D /* PhotoCropView.swift in Sources */,
 				C957A5D1A8C9C71284A14A19 /* PhotoCropModel.swift in Sources */,
 				AFCD35A271BD4B94C49BF664 /* ItemCreationView.swift in Sources */,
+				567FA3358BC9F04F1990FD00 /* ItemFormDraft.swift in Sources */,
+				C8E7D42D7A48E2B2C0567793 /* ItemFormFields.swift in Sources */,
+				BD27C50767529F56D9E28BA5 /* ItemEditModel.swift in Sources */,
+				729EA4299306D9A8D513861D /* ItemEditView.swift in Sources */,
+				B1DBAC6BE2146082EA7BE62B /* ItemPhotoDraft.swift in Sources */,
+				91BA3C2A2EE4FC16EB8AF283 /* PhotoEdit.swift in Sources */,
 				FB536E371F691541BB8F54AD /* ItemCreationModel.swift in Sources */,
 				14FFFEEF2A43639A00DD6806 /* POSOrderItemView.swift in Sources */,
 				14DECF082A3A7F76005BC2AE /* Order.swift in Sources */,
@@ -877,6 +907,12 @@
 				78FF5142B56674C1FFACCBAA /* PhotoCropView.swift in Sources */,
 				9F3CE70E85AE6CC30D9C887D /* PhotoCropModel.swift in Sources */,
 				F0142C254AA027E04272B917 /* ItemCreationView.swift in Sources */,
+				8BD8564ED465FC239629B9B5 /* ItemFormDraft.swift in Sources */,
+				53150757C90A464B3AA163A4 /* ItemFormFields.swift in Sources */,
+				F56FF1A186A28808E79DB39D /* ItemEditModel.swift in Sources */,
+				1000536F076AFCEB3ED40DDA /* ItemEditView.swift in Sources */,
+				8454C6EC020B1E9A792E5BC6 /* ItemPhotoDraft.swift in Sources */,
+				4A2D23DCD5759505C0DEDB75 /* PhotoEdit.swift in Sources */,
 				733109B4040957C77BEE2241 /* ItemCreationModel.swift in Sources */,
 				C0020000000000000000B002 /* POSSplitLayout.swift in Sources */,
 				C1340000000000000000D001 /* SaleItemsRepository.swift in Sources */,

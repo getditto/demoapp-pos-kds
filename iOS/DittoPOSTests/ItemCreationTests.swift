@@ -136,7 +136,7 @@ import XCTest
                 model.draft.name = withPhoto ? "Photo item" : "No photo item"
                 model.draft.price = withPhoto ? "0" : "30000000.01"
                 model.draft.quantity = "12"
-                if withPhoto { model.draft.photo = try PhotoPreparation.prepare(PhotoTestImages.png(.red)) }
+                if withPhoto { model.draft.photo.select(try PhotoPreparation.prepare(PhotoTestImages.png(.red))) }
                 let id = model.draft.id
                 let query =
                     "SELECT * FROM COLLECTION sale_items_v2 (image ATTACHMENT) WHERE _id.id = :id AND _id.locationId = :locationId"

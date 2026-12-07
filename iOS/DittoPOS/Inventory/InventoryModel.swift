@@ -31,6 +31,7 @@ struct InventoryState {
     var items: [SaleItem] = []
     var isLoading = true
     var edit: QuantityEdit?
+    var countLabel: String { items.count == 1 ? "1 item" : "\(items.count) items" }
 }
 
 @MainActor final class InventoryModel: ObservableObject {
@@ -43,14 +44,19 @@ struct InventoryState {
     private var location: String?
     private var visible = false
 
-    init(observe: @escaping (String) -> AnyPublisher<[SaleItem], Never>,
-         increment: @escaping (Int64, DocumentID) async throws -> Void,
-         restart: @escaping (Int64, DocumentID) async throws -> Void) {
-        self.observe = observe; self.increment = increment; self.restart = restart
+    init(
+        observe: @escaping (String) -> AnyPublisher<[SaleItem], Never>,
+        increment: @escaping (Int64, DocumentID) async throws -> Void,
+        restart: @escaping (Int64, DocumentID) async throws -> Void
+    ) {
+        self.observe = observe
+        self.increment = increment
+        self.restart = restart
     }
 
     convenience init(repository: SaleItemsRepository, locationPublisher: AnyPublisher<String?, Never>) {
-        self.init(observe: repository.observeLocationSaleItems, increment: repository.increment, restart: repository.restart)
+        self.init(
+            observe: repository.observeLocationSaleItems, increment: repository.increment, restart: repository.restart)
         locationSubscription = locationPublisher.removeDuplicates().sink { [weak self] in self?.setLocation($0) }
     }
 
@@ -78,7 +84,8 @@ struct InventoryState {
 
     func step(_ delta: Int64, id: DocumentID) async throws {
         guard delta == 1 || delta == -1, state.edit?.id != id,
-              let item = item(id), delta > 0 || item.quantity > 0 else { return }
+            let item = item(id), delta > 0 || item.quantity > 0
+        else { return }
         try await increment(delta, id)
     }
 
