@@ -88,7 +88,9 @@ extension DittoQueryResult {
 
 // MARK: - Combine wrappers
 
-// Combine subjects lack Sendable; callbacks here are confined to the main queue.
+private let observerDecodingQueue = DispatchQueue(label: "live.ditto.pos.observer-decoding", qos: .userInitiated)
+
+// Combine subjects lack Sendable; SDK sends are serialized before UI delivery.
 private final class ObserverSubject<Output: Sendable>: @unchecked Sendable {
     let subject = CurrentValueSubject<Output?, Never>(nil)
 }
@@ -105,14 +107,15 @@ extension DittoStore {
             let observer = try! self.registerObserver(
                 query: query,
                 arguments: arguments,
-                deliverOn: .main,
+                deliverOn: observerDecodingQueue,
                 handlerWithSignalNext: { result, signalNext in
+                    defer { signalNext() }
                     let items: [T] = result.decodeOrSkip()
                     subject.subject.send(items)
-                    signalNext()
                 }
             )
             return subject.subject.compactMap { $0 }
+                .receive(on: DispatchQueue.main)
                 .handleEvents(receiveCancel: { observer.cancel() })
                 .eraseToAnyPublisher()
         }

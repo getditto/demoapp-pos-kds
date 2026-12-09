@@ -65,6 +65,25 @@ cancel loading when hidden and reuse a bounded decoded-image cache. Offline test
 cover photo replacement, removal, delayed file availability and crop/export logic,
 including shared cases from `Tests/Fixtures/photo-crops.json`.
 
+## Investigating DQL locally
+
+[Ditto CLI](https://docs.ditto.live/home/tools/ditto-cli) runs queries locally,
+without credentials or sync. Use a disposable directory and documents matching
+the current `sale_items_v2` / `pos_orders_v2` models. Its built-in POS dataset
+uses a different schema and is not a fixture for this app.
+
+For example, after seeding that disposable store:
+
+```sh
+dittosh dql -d /tmp/pos-dql-review \
+  'SELECT * FROM sale_items_v2 WHERE _id.locationId = :locationId ORDER BY name' \
+  --args '{"locationId":"00001"}' --explain --profile
+```
+
+JSON arguments preserve string IDs, including numeric-looking location IDs.
+Use query plans and profiles to investigate representative datasets; CLI timings
+do not establish native UI performance or device-to-device behavior.
+
 ## Manual DQL scripts
 
 Scripts in [`Scripts/`](../Scripts) exercise insert/observer paths for metric testing. Each

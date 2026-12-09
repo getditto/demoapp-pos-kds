@@ -11,14 +11,54 @@ import SwiftUI
 
 @main
 struct DittoPOS: App {
-    @StateObject private var cartSession: CartSession
+    @State private var session: AppSession?
     @StateObject private var appearance = AppearanceSettings(defaults: Settings.defaults)
-    @StateObject private var locationsRepository: LocationsRepository
-    @StateObject private var ordersRepository: OrdersRepository
-    @StateObject private var saleItemsRepository: SaleItemsRepository
 
-    init() {
-        let manager = DittoManager.shared
+    var body: some Scene {
+        WindowGroup {
+            AppTheme(appearance: appearance) {
+                if let session {
+                    DemoAppContent(session: session)
+                        .environmentObject(session.manager)
+                } else {
+                    ProgressView()
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                }
+            }
+            .environmentObject(appearance)
+            .task {
+                let manager = await DittoManager.startup.value
+                if session == nil { session = AppSession(manager: manager) }
+            }
+        }
+    }
+}
+
+private struct DemoAppContent: View {
+    let session: AppSession
+
+    var body: some View {
+        MainView(locationsRepository: session.locationsRepository)
+            .environmentObject(session.cartSession)
+            .environmentObject(session.locationsRepository)
+            .environmentObject(session.ordersRepository)
+            .environmentObject(session.saleItemsRepository)
+            .task {
+                await DemoSeeder(store: session.manager.ditto.store).seedAll()
+                try! await session.ordersRepository.runEvictionIfDue(selectedCartId: session.cartSession.selectedId)
+            }
+    }
+}
+
+@MainActor private final class AppSession {
+    let manager: DittoManager
+    let cartSession: CartSession
+    let locationsRepository: LocationsRepository
+    let ordersRepository: OrdersRepository
+    let saleItemsRepository: SaleItemsRepository
+
+    init(manager: DittoManager) {
+        self.manager = manager
         let locationsRepository = LocationsRepository(ditto: manager.ditto, updateSyncGroup: { locationId in
             if let locationId { manager.applySyncGroup(locationId: locationId) }
             else { manager.resetSyncGroup() }
@@ -31,26 +71,9 @@ struct DittoPOS: App {
             ditto: manager.ditto,
             locationPublisher: locationsRepository.$currentLocationId.eraseToAnyPublisher()
         )
-        _locationsRepository = StateObject(wrappedValue: locationsRepository)
-        _cartSession = StateObject(wrappedValue: CartSession(repository: ordersRepository, defaults: Settings.defaults))
-        _ordersRepository = StateObject(wrappedValue: ordersRepository)
-        _saleItemsRepository = StateObject(wrappedValue: saleItemsRepository)
-    }
-
-    var body: some Scene {
-        WindowGroup {
-            AppTheme(appearance: appearance) {
-                MainView(locationsRepository: locationsRepository)
-                    .environmentObject(appearance)
-                    .environmentObject(cartSession)
-            }
-                .environmentObject(locationsRepository)
-                .environmentObject(ordersRepository)
-                .environmentObject(saleItemsRepository)
-                .task {
-                    await DemoSeeder(store: DittoManager.shared.ditto.store).seedAll()
-                    try! await ordersRepository.runEvictionIfDue(selectedCartId: cartSession.selectedId)
-                }
-        }
+        self.locationsRepository = locationsRepository
+        cartSession = CartSession(repository: ordersRepository, defaults: Settings.defaults)
+        self.ordersRepository = ordersRepository
+        self.saleItemsRepository = saleItemsRepository
     }
 }

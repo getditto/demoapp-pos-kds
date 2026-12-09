@@ -3,7 +3,17 @@ import DittoSwift
 import XCTest
 
 @MainActor final class StoreObserverTests: XCTestCase {
-    private struct Item: Decodable, Sendable { let name: String }
+    private struct Item: Decodable, Sendable {
+        let name: String
+        let decodedOnMainThread: Bool
+
+        private enum CodingKeys: CodingKey { case name }
+
+        init(from decoder: Decoder) throws {
+            name = try decoder.container(keyedBy: CodingKeys.self).decode(String.self, forKey: .name)
+            decodedOnMainThread = Thread.isMainThread
+        }
+    }
 
     func testAdapterForwardsBoundQueryAndDecodesInitialAndSubsequentResults() async throws {
         try await TestDitto.withInstance { ditto in
@@ -20,6 +30,8 @@ import XCTest
                 query: "SELECT * FROM observer_test WHERE locationId = :locationId",
                 arguments: ["locationId": "B"], mapTo: Item.self
             ).sink { items in
+                    XCTAssertTrue(Thread.isMainThread, "UI delivery must stay on main")
+                    XCTAssertTrue(items.allSatisfy { !$0.decodedOnMainThread }, "Decoding must leave main free")
                     let names = items.map(\.name)
                     XCTAssertTrue(names == ["Initial"] || names == ["Updated"], "Unexpected decoded payload: \(names)")
                     if names == ["Initial"] { initial.fulfill() }

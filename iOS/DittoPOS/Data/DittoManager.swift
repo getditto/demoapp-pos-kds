@@ -13,10 +13,11 @@ import Foundation
 /// sync group driven by the currently active location. Mirrors Android's
 /// `DittoManager` (in the `ditto-wrapper` module).
 @MainActor final class DittoManager: ObservableObject {
-    static let shared = DittoManager()
+    // Reappearing windows await the same open rather than locking the store twice.
+    static let startup = Task { await DittoManager() }
     let ditto: Ditto
 
-    private init() {
+    private init() async {
         let directory: FileManager.SearchPathDirectory = .documentDirectory
 
         let persistenceDirURL = try? FileManager()
@@ -43,7 +44,7 @@ import Foundation
         )
 
         do {
-            ditto = try Ditto.openSync(config: config)
+            ditto = try await Ditto.open(config: config)
         } catch {
             fatalError("Failed to open Ditto: \(error)")
         }
