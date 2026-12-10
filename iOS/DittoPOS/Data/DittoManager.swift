@@ -14,7 +14,7 @@ import Foundation
 /// `DittoManager` (in the `ditto-wrapper` module).
 @MainActor final class DittoManager: ObservableObject {
     // Reappearing windows await the same open rather than locking the store twice.
-    static let startup = Task { await DittoManager() }
+    static let sharedInstanceInitializationTask = Task { await DittoManager() }
     let ditto: Ditto
 
     private init() async {

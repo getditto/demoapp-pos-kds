@@ -42,8 +42,8 @@ class MainActivity : ComponentActivity() {
 
         setContent {
             CompositionLocalProvider(LocalActivity provides this@MainActivity) {
-                val ready by (application as DittoPOSApplication).isReady.collectAsStateWithLifecycle()
-                if (!ready) {
+                val isDittoInitialized by (application as DittoPOSApplication).isDittoInitialized.collectAsStateWithLifecycle()
+                if (!isDittoInitialized) {
                     AppTheme(AppAppearance.SYSTEM) {
                         Surface {
                             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }

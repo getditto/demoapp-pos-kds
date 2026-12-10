@@ -27,7 +27,7 @@ struct DittoPOS: App {
             }
             .environmentObject(appearance)
             .task {
-                let manager = await DittoManager.startup.value
+                let manager = await DittoManager.sharedInstanceInitializationTask.value
                 if session == nil { session = AppSession(manager: manager) }
             }
         }

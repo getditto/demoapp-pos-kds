@@ -36,15 +36,15 @@ class DittoPOSApplication : Application() {
     lateinit var saleItemsRepository: SaleItemsRepository
 
     private val applicationScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
-    private val ready = MutableStateFlow(false)
-    val isReady = ready.asStateFlow()
+    private val dittoInitializationState = MutableStateFlow(false)
+    val isDittoInitialized = dittoInitializationState.asStateFlow()
 
     override fun onCreate() {
         super.onCreate()
         applicationScope.launch {
             val ditto = dittoManager.requireDitto()
             locationsRepository.startSubscription()
-            ready.value = true
+            dittoInitializationState.value = true
             DemoSeeder(ditto, bundledPhotos).seedAll()
             ordersRepository.runEvictionIfDue(selectedCartId = settings.selectedCart())
         }
