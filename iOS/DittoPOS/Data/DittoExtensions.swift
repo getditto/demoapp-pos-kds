@@ -90,7 +90,7 @@ extension DittoQueryResult {
 
 private let observerDecodingQueue = DispatchQueue(label: "live.ditto.pos.observer-decoding", qos: .userInitiated)
 
-// Combine subjects lack Sendable; SDK sends are serialized before UI delivery.
+// Combine subjects lack Sendable; this bridge confines sends to the main actor.
 private final class ObserverSubject<Output: Sendable>: @unchecked Sendable {
     let subject = CurrentValueSubject<Output?, Never>(nil)
 }
@@ -109,13 +109,15 @@ extension DittoStore {
                 arguments: arguments,
                 deliverOn: observerDecodingQueue,
                 handlerWithSignalNext: { result, signalNext in
-                    defer { signalNext() }
-                    let items: [T] = result.decodeOrSkip()
-                    subject.subject.send(items)
+                    let decodedItems: [T] = result.decodeOrSkip()
+                    // Hold the signal through UI delivery so Ditto can coalesce intervening changes.
+                    Task { @MainActor in
+                        defer { signalNext() }
+                        subject.subject.send(decodedItems)
+                    }
                 }
             )
             return subject.subject.compactMap { $0 }
-                .receive(on: DispatchQueue.main)
                 .handleEvents(receiveCancel: { observer.cancel() })
                 .eraseToAnyPublisher()
         }
