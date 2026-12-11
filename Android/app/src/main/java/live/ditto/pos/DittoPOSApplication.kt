@@ -5,6 +5,8 @@ import dagger.hilt.android.HiltAndroidApp
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import live.ditto.ditto_wrapper.DittoManager
 import live.ditto.pos.core.data.demo.BundledFoodPhotos
@@ -34,12 +36,16 @@ class DittoPOSApplication : Application() {
     lateinit var saleItemsRepository: SaleItemsRepository
 
     private val applicationScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val dittoInitializationState = MutableStateFlow(false)
+    val isDittoInitialized = dittoInitializationState.asStateFlow()
 
     override fun onCreate() {
         super.onCreate()
-        locationsRepository.startSubscription()
         applicationScope.launch {
-            DemoSeeder(dittoManager.requireDitto(), bundledPhotos).seedAll()
+            val ditto = dittoManager.requireDitto()
+            locationsRepository.startSubscription()
+            dittoInitializationState.value = true
+            DemoSeeder(ditto, bundledPhotos).seedAll()
             ordersRepository.runEvictionIfDue(selectedCartId = settings.selectedCart())
         }
     }

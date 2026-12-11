@@ -4,6 +4,7 @@ import AppUI
 import SwiftUI
 
 struct SettingsView: View {
+    @EnvironmentObject private var manager: DittoManager
     @EnvironmentObject private var session: CartSession
     @EnvironmentObject private var ordersRepository: OrdersRepository
     @EnvironmentObject private var appearance: AppearanceSettings
@@ -23,7 +24,7 @@ struct SettingsView: View {
                 LocationsView(locationsRepository: locationsRepository, ordersRepository: ordersRepository, session: session, onSelect: onSelectLocation)
             }
             .navigationDestination(isPresented: $showsTools) {
-                AllToolsMenu(ditto: DittoManager.shared.ditto)
+                AllToolsMenu(ditto: manager.ditto)
                     .toolbar(.visible, for: .navigationBar)
                     .navigationTitle("Ditto Tools")
             }

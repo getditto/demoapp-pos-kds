@@ -10,9 +10,6 @@ import com.ditto.kotlin.DittoLogLevel
 import com.ditto.kotlin.DittoLogger
 import com.ditto.kotlin.transports.DittoSyncPermissions
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
 
 private val TAG = DittoManager::class.java.name
 
@@ -65,12 +62,10 @@ class DittoManager(
                     }
                 }
 
-                CoroutineScope(Dispatchers.IO).launch {
-                    try {
-                        sync.start()
-                    } catch (e: Throwable) {
-                        Log.e(TAG, "Failed to start sync: ${e.message}")
-                    }
+                try {
+                    sync.start()
+                } catch (e: Throwable) {
+                    Log.e(TAG, "Failed to start sync: ${e.message}")
                 }
             }
         } catch (e: Exception) {

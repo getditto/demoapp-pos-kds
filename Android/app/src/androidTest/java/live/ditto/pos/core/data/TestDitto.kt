@@ -8,6 +8,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import com.ditto.kotlin.Ditto
 import com.ditto.kotlin.DittoConfig
 import com.ditto.kotlin.DittoFactory
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -71,12 +72,12 @@ internal class TestDitto(
             return assets.open("order.json").bufferedReader().use { dittoJson.decodeFromString(it.readText()) }
         }
 
-        suspend fun <T> withInstance(block: suspend TestDitto.() -> T): T {
+        suspend fun <T> withInstance(dispatcher: CoroutineDispatcher = Dispatchers.Default, block: suspend TestDitto.() -> T): T {
             val context = InstrumentationRegistry.getInstrumentation().targetContext
             assertEquals(Application::class.java, context.applicationContext.javaClass)
             val id = UUID.randomUUID().toString()
             val directory = File(context.cacheDir, "ditto-test-$id")
-            val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+            val scope = CoroutineScope(SupervisorJob() + dispatcher)
             val config = DittoConfig(
                 databaseId = id,
                 connect = DittoConfig.Connect.SmallPeersOnly(),
